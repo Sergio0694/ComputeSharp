@@ -1,4 +1,7 @@
 using System;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using System.Threading.Tasks;
 #if USE_D3D12MA
 using ComputeSharp.D3D12MemoryAllocator;
 #endif
@@ -7,6 +10,7 @@ using ComputeSharp.Tests.Attributes;
 using ComputeSharp.Tests.DeviceLost.Helpers;
 using ComputeSharp.Tests.Extensions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Microsoft.Win32.SafeHandles;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 
@@ -43,13 +47,72 @@ public partial class DeviceDisposalTests
     {
         using ComPtr<ID3D12Device> d3D12Device = default;
 
+        SafeWaitHandle handle;
+
         using (GraphicsDevice graphicsDevice = device.Get())
         {
             GraphicsDeviceHelper.GetD3D12Device(graphicsDevice, in d3D12Device);
+            handle = GetDeviceRemovedEvent(graphicsDevice).SafeWaitHandle;
         }
 
         Assert.AreEqual(1u, GraphicsDeviceHelper.GetD3D12DeviceRefCount(d3D12Device));
+        Assert.IsTrue(
+            SpinWait.SpinUntil(() => handle.IsClosed, TimeSpan.FromSeconds(10)),
+            "Disposing a healthy device left its removal wait event open.");
     }
+
+    [TestMethod]
+    public unsafe void DeviceDisposal_RacingRemoval_ClosesWaitEvent()
+    {
+        TimeSpan timeout = TimeSpan.FromSeconds(10);
+
+        for (int i = 0; i < 16; i++)
+        {
+            using GraphicsDevice graphicsDevice = Device.Warp.Get();
+            using ComPtr<ID3D12Device> nativeDevice = default;
+
+            GraphicsDeviceHelper.GetD3D12Device(graphicsDevice, in nativeDevice);
+
+            SafeWaitHandle handle = GetDeviceRemovedEvent(graphicsDevice).SafeWaitHandle;
+
+            // Retain native access independently of the managed device. Removal must
+            // still proceed if the managed Dispose call wins the race.
+            using (ComPtr<ID3D12Device5> removalDevice = default)
+            {
+                Guid iid = typeof(ID3D12Device5).GUID;
+
+                if (nativeDevice.Get()->QueryInterface(&iid, (void**)removalDevice.GetAddressOf()) != 0)
+                {
+                    Assert.Inconclusive("ID3D12Device5 is unavailable.");
+                }
+
+                ID3D12Device5* removalPointer = removalDevice.Get();
+                using Barrier start = new(2);
+                using CancellationTokenSource startTimeout = new(timeout);
+
+                Parallel.Invoke(
+                    () =>
+                    {
+                        start.SignalAndWait(startTimeout.Token);
+                        removalPointer->RemoveDevice();
+                    },
+                    () =>
+                    {
+                        start.SignalAndWait(startTimeout.Token);
+                        graphicsDevice.Dispose();
+                    });
+            }
+
+            Assert.IsTrue(
+                SpinWait.SpinUntil(
+                    () => handle.IsClosed && GraphicsDeviceHelper.GetD3D12DeviceRefCount(nativeDevice) == 1,
+                    timeout),
+                $"The removal/disposal race left live resources on iteration {i}.");
+        }
+    }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "deviceRemovedEvent")]
+    private static extern ref AutoResetEvent GetDeviceRemovedEvent(GraphicsDevice device);
 
     [CombinatorialTestMethod]
     [AllDevices]

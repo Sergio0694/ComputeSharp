@@ -1,6 +1,5 @@
 using System;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Threading;
 using ComputeSharp.Core.Extensions;
 using ComputeSharp.Interop;
@@ -95,85 +94,69 @@ unsafe partial class GraphicsDevice
     /// <summary>
     /// Registers a callback to notify whenever the current device is lost.
     /// </summary>
-    /// <param name="device">The current <see cref="GraphicsDevice"/> instance.</param>
-    /// <param name="deviceHandle">The resulting <see cref="GCHandle"/> used as callback state.</param>
-    /// <param name="deviceRemovedEvent">The resulting device lost event for the callback.</param>
-    /// <param name="deviceRemovedWaitHandle">The resulting device lost wait handle for the callback.</param>
-    private static void RegisterDeviceLostCallback(
-        GraphicsDevice device,
-        out GCHandle deviceHandle,
-        out HANDLE deviceRemovedEvent,
-        out HANDLE deviceRemovedWaitHandle)
+    /// <param name="deviceRemovedEvent">The event signaled by D3D12 on device removal.</param>
+    /// <param name="deviceRemovedWaitHandle">The thread pool registration for the event.</param>
+    private void RegisterDeviceLostCallback(
+        out AutoResetEvent deviceRemovedEvent,
+        out RegisteredWaitHandle deviceRemovedWaitHandle)
     {
-        HANDLE eventHandle = Windows.CreateEventW(null, Windows.FALSE, Windows.FALSE, null);
+        AutoResetEvent removalEvent = new(false);
+        RegisteredWaitHandle? registration = null;
 
-        // Whenever a device is lost, for any reason, all fences are signaled to the highest value.
-        // As such, a fence event with a value of ulong.MaxValue can act as a device lost callback.
-        device.d3D12ComputeFence.Get()->SetEventOnCompletion(ulong.MaxValue, eventHandle).Assert();
-
-        GCHandle handle = GCHandle.Alloc(device, GCHandleType.Weak);
-        HANDLE waitHandle;
-
-        _ = Windows.RegisterWaitForSingleObject(
-            phNewWaitObject: &waitHandle,
-            hObject: eventHandle,
-            Callback: &WaitForSingleObjectCallbackForRegisterDeviceLostCallback,
-            Context: (void*)GCHandle.ToIntPtr(handle),
-            dwMilliseconds: Windows.INFINITE,
-            dwFlags: 0);
-
-        deviceHandle = handle;
-        deviceRemovedEvent = eventHandle;
-        deviceRemovedWaitHandle = waitHandle;
-    }
-
-    /// <summary>
-    /// Unregisters a callback setup by <see cref="RegisterDeviceLostCallback"/>.
-    /// </summary>
-    /// <param name="device">The current <see cref="GraphicsDevice"/> instance.</param>
-    private static void UnregisterDeviceLostCallback(GraphicsDevice device)
-    {
-        // As per the UnregisterWait docs:
-        // "If any callback functions associated with the timer have not completed when UnregisterWait is called,
-        // UnregisterWait unregisters the wait on the callback functions and fails with the ERROR_IO_PENDING error code."
-        // To ensure the handle is always correctly disposed, there are three scenarios to take into account:
-        //   1) If the callback is executed first and has completed, this call will return S_OK. No additional cleanup
-        //      is needed, as the wait callback will have already freed the handle. In that case, do nothing.
-        //   2) If the callback is pending, this call will return ERROR_IO_PENDING. If that happens, no additional work
-        //      is needed in this case either, as the callback will take care of freeing the handle during execution.
-        //   3) If the callback has never been invoked, the handle can safely be freed.
-        // In all cases, the OS will take care of checking against race conditions, so no interlocked APIs are needed.
-        if (Windows.UnregisterWait(device.deviceRemovedWaitHandle) == S.S_OK &&
-            device.deviceHandle.IsAllocated)
+        try
         {
-            device.deviceHandle.Free();
+            // Register before arming the fence so a registration failure leaves no pending signal.
+            registration = ThreadPool.UnsafeRegisterWaitForSingleObject(
+                removalEvent,
+                static (state, _) =>
+                {
+                    WeakReference<GraphicsDevice> reference = (WeakReference<GraphicsDevice>)state!;
+
+                    if (reference.TryGetTarget(out GraphicsDevice? device))
+                    {
+                        device.QueueRaiseDeviceLostEventIfNeeded();
+                    }
+                },
+                new WeakReference<GraphicsDevice>(this),
+                Timeout.Infinite,
+                executeOnlyOnce: true);
+
+            // Device removal signals all fences to the highest value.
+            this.d3D12ComputeFence.Get()->SetEventOnCompletion(ulong.MaxValue, (HANDLE)removalEvent.SafeWaitHandle.DangerousGetHandle()).Assert();
+        }
+        catch
+        {
+            try
+            {
+                _ = registration?.Unregister(null);
+            }
+            finally
+            {
+                removalEvent.Dispose();
+            }
+
+            throw;
         }
 
-        _ = Windows.CloseHandle(device.deviceRemovedEvent);
+        deviceRemovedEvent = removalEvent;
+        deviceRemovedWaitHandle = registration;
     }
 
     /// <summary>
-    /// The callback to signal a device lost event.
+    /// Unregisters the device removal callback after the compute fence is released.
     /// </summary>
-    /// <param name="pContext">The input context.</param>
-    /// <param name="timedOut">Whether the wait has timed out.</param>
-    [UnmanagedCallersOnly]
-    private static void WaitForSingleObjectCallbackForRegisterDeviceLostCallback(void* pContext, byte timedOut)
+    private void UnregisterDeviceLostCallback()
     {
-        GCHandle handle = GCHandle.FromIntPtr((IntPtr)pContext);
-        GraphicsDevice? device = Unsafe.As<GraphicsDevice>(handle.Target);
-
-        // Since the GCHandle is weak, it's possible that if the callback races against the finalizer thread,
-        // the call to UnregisterDeviceLostCallback might not be able to unregister the wait before the object
-        // is collected, which causes the GCHandle to return null. To guard against this, it is crucial to
-        // free the handle from the input context, and not by trying to get the one stored in the field on
-        // the target object, as that might just be null. The handle is guaranteed to be allocated when the
-        // callback is executed. Freeing it from here is needed so that the cleanup upon disposal might skip
-        // it if there's a pending execution. That ensures the handle is always disposed, without the disposal
-        // path having to lock and wait for it.
-        handle.Free();
-
-        // If the device is available, then also queue the device lost event to be raised on the thread pool
-        device?.QueueRaiseDeviceLostEventIfNeeded();
+        try
+        {
+            // Returning the last device lease from the callback can trigger disposal.
+            // The thread pool owns the weak callback state and keeps the event handle
+            // alive while it still needs it.
+            _ = this.deviceRemovedWaitHandle?.Unregister(null);
+        }
+        finally
+        {
+            this.deviceRemovedEvent?.Dispose();
+        }
     }
 }
