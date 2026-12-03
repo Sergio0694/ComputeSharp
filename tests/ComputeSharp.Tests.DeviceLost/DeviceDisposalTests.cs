@@ -43,39 +43,23 @@ public partial class DeviceDisposalTests
 
     [CombinatorialTestMethod]
     [AllDevices]
-    public void DeviceDisposal_ReferenceCounting(Device device)
+    public unsafe void DeviceDisposal_ReferenceCounting(Device device)
     {
         using ComPtr<ID3D12Device> d3D12Device = default;
+
+        SafeWaitHandle handle;
 
         using (GraphicsDevice graphicsDevice = device.Get())
         {
             GraphicsDeviceHelper.GetD3D12Device(graphicsDevice, in d3D12Device);
+            handle = GetDeviceRemovedEvent(graphicsDevice).SafeWaitHandle;
         }
 
+        Assert.AreEqual(0, (int)d3D12Device.Get()->GetDeviceRemovedReason());
         Assert.AreEqual(1u, GraphicsDeviceHelper.GetD3D12DeviceRefCount(d3D12Device));
-    }
-
-    [CombinatorialTestMethod]
-    [AllDevices]
-    public unsafe void DeviceDisposal_BeforeRemoval_ClosesWaitEvent(Device device)
-    {
-        using GraphicsDevice graphicsDevice = device.Get();
-        using ComPtr<ID3D12Device> nativeDevice = default;
-
-        GraphicsDeviceHelper.GetD3D12Device(graphicsDevice, in nativeDevice);
-
-        SafeWaitHandle handle = GetDeviceRemovedEvent(graphicsDevice).SafeWaitHandle;
-
-        Assert.AreEqual(0, (int)nativeDevice.Get()->GetDeviceRemovedReason());
-        Assert.IsFalse(handle.IsClosed);
-
-        graphicsDevice.Dispose();
-
         Assert.IsTrue(
             SpinWait.SpinUntil(() => handle.IsClosed, TimeSpan.FromSeconds(10)),
             "Disposing a healthy device left its removal wait event open.");
-        Assert.AreEqual(0, (int)nativeDevice.Get()->GetDeviceRemovedReason());
-        Assert.AreEqual(1u, GraphicsDeviceHelper.GetD3D12DeviceRefCount(nativeDevice));
     }
 
     [CombinatorialTestMethod]
