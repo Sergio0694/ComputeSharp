@@ -110,8 +110,7 @@ unsafe partial class GraphicsDevice
         GraphicsDevice device,
         ID3D12GraphicsCommandList* commandList,
         ID3D12CommandAllocator* commandAllocator,
-        WaitForFenceValueTaskSource taskSource,
-        AutoResetEvent fenceEvent)
+        WaitForFenceValueTaskSource taskSource)
     {
         public RegisteredWaitHandle? Registration;
 
@@ -121,16 +120,17 @@ unsafe partial class GraphicsDevice
         {
             try
             {
-                // The managed registration holds its own reference to the event's safe handle.
-                // Unregister without waiting, since completion may be running on the callback.
                 try
                 {
-                    _ = this.Registration!.Unregister(null);
+                    // The one-shot wait consumed the signal and will not rearm.
+                    // Disarm it before completing the task, which permits reuse.
+                    if (!this.Registration!.Unregister(null))
+                    {
+                        throw new InvalidOperationException("Could not unregister the compute fence wait.");
+                    }
                 }
                 finally
                 {
-                    fenceEvent.Dispose();
-
                     try
                     {
                         device.computeCommandListPool.Return(commandList, commandAllocator);
@@ -166,8 +166,7 @@ unsafe partial class GraphicsDevice
         ID3D12GraphicsCommandList* d3D12GraphicsCommandList,
         ID3D12CommandAllocator* d3D12CommandAllocator)
     {
-        WaitForFenceValueTaskSource taskSource;
-        AutoResetEvent? fenceEvent = null;
+        WaitForFenceValueTaskSource? taskSource = null;
         FenceWaitState? state = null;
         bool referenceHeld = false;
 
@@ -177,8 +176,8 @@ unsafe partial class GraphicsDevice
             device.GetReferenceTracker().DangerousAddRef();
             referenceHeld = true;
 
-            fenceEvent = new AutoResetEvent(false);
-            state = new FenceWaitState(device, d3D12GraphicsCommandList, d3D12CommandAllocator, taskSource, fenceEvent);
+            AutoResetEvent fenceEvent = taskSource.FenceEvent;
+            state = new FenceWaitState(device, d3D12GraphicsCommandList, d3D12CommandAllocator, taskSource);
 
             // Register before arming D3D12, so a registration failure leaves no pending event signal.
             state.Registration = ThreadPool.UnsafeRegisterWaitForSingleObject(
@@ -214,7 +213,7 @@ unsafe partial class GraphicsDevice
                 }
                 finally
                 {
-                    fenceEvent?.Dispose();
+                    taskSource?.FenceEvent.Dispose();
 
                     if (referenceHeld)
                     {
@@ -239,7 +238,7 @@ unsafe partial class GraphicsDevice
     /// <summary>
     /// A reusable <see cref="IValueTaskSource"/> type.
     /// </summary>
-    private sealed class WaitForFenceValueTaskSource : IValueTaskSource
+    internal sealed class WaitForFenceValueTaskSource : IValueTaskSource
     {
         /// <summary>
         /// The shared <see cref="ConcurrentQueue{T}"/> holding the reusable <see cref="WaitForFenceValueTaskSource"/> instances.
@@ -255,6 +254,11 @@ unsafe partial class GraphicsDevice
         /// The wrapped <see cref="ManualResetValueTaskSourceCore{TResult}"/> instance being used.
         /// </summary>
         private ManualResetValueTaskSourceCore<object?> manualResetValueTaskSource;
+
+        /// <summary>
+        /// The auto-reset event consumed once per successful fence wait.
+        /// </summary>
+        public AutoResetEvent FenceEvent { get; } = new(initialState: false);
 
         /// <summary>
         /// Rents a <see cref="WaitForFenceValueTaskSource"/> instance.
@@ -295,6 +299,7 @@ unsafe partial class GraphicsDevice
 
         public void Fail(Exception error)
         {
+            this.FenceEvent.Dispose();
             this.manualResetValueTaskSource.SetException(error);
         }
 
@@ -312,6 +317,7 @@ unsafe partial class GraphicsDevice
             else
             {
                 _ = Interlocked.Decrement(ref queuedValueTaskSourceCount);
+                this.FenceEvent.Dispose();
             }
         }
 
