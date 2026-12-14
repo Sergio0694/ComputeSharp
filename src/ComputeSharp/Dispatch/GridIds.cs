@@ -7,17 +7,17 @@ namespace ComputeSharp;
 public static class GridIds
 {
     /// <summary>
-    /// Gets the X id of the current thread with respect to the dispatch group.
+    /// Gets the X id of the current thread group with respect to the dispatch grid.
     /// </summary>
     public static int X => throw new InvalidExecutionContextException($"{typeof(GridIds)}.{nameof(X)}");
 
     /// <summary>
-    /// Gets the Y id of the current thread with respect to the dispatch group.
+    /// Gets the Y id of the current thread group with respect to the dispatch grid.
     /// </summary>
     public static int Y => throw new InvalidExecutionContextException($"{typeof(GridIds)}.{nameof(Y)}");
 
     /// <summary>
-    /// Gets the Z id of the current thread with respect to the dispatch group.
+    /// Gets the Z id of the current thread group with respect to the dispatch grid.
     /// </summary>
     public static int Z => throw new InvalidExecutionContextException($"{typeof(GridIds)}.{nameof(Z)}");
 
