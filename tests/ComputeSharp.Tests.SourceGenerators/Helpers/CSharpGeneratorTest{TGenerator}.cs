@@ -17,6 +17,7 @@ using System.Linq;
 using Basic.Reference.Assemblies;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace ComputeSharp.Tests.SourceGenerators.Helpers;
@@ -50,6 +51,26 @@ internal static class CSharpGeneratorTest<TGenerator>
 
             Assert.IsTrue(outputCompilationDiagnostics.Count == 0, $"resultingIds: {string.Join(", ", outputCompilationDiagnostics)}");
         }
+    }
+
+    /// <summary>
+    /// Verifies the resulting diagnostics from a source generator, including their locations.
+    /// </summary>
+    /// <param name="source">The input source to process.</param>
+    /// <param name="isParallelShaderCompilationEnabled">The value of the MSBuild property to configure parallel shader compilation.</param>
+    /// <param name="diagnostics">The expected diagnostics, with the (unique) text in <paramref name="source"/> each of them should be reported on.</param>
+    public static void VerifyDiagnostics(string source, bool isParallelShaderCompilationEnabled, params (string Id, string LocationText)[] diagnostics)
+    {
+        RunGenerator(
+            source,
+            out _,
+            out ImmutableArray<Diagnostic> actualDiagnostics,
+            features: [new("ComputeSharpEnableParallelShaderCompilation", isParallelShaderCompilationEnabled.ToString())]);
+
+        (string Id, TextSpan Span)[] expected = diagnostics.Select(item => (item.Id, new TextSpan(source.IndexOf(item.LocationText, StringComparison.Ordinal), item.LocationText.Length))).ToArray();
+        (string Id, TextSpan Span)[] actual = actualDiagnostics.Select(diagnostic => (diagnostic.Id, diagnostic.Location.SourceSpan)).ToArray();
+
+        CollectionAssert.AreEquivalent(expected, actual, $"Diagnostics didn't match. {string.Join(", ", actualDiagnostics)}");
     }
 
     /// <summary>
@@ -175,8 +196,12 @@ internal static class CSharpGeneratorTest<TGenerator>
     /// </summary>
     /// <param name="source">The input source to process.</param>
     /// <param name="languageVersion">The language version to use to run the test.</param>
+    /// <param name="features">The compiler features to use to run the test, if any.</param>
     /// <returns>The resulting <see cref="Compilation"/> object.</returns>
-    private static CSharpCompilation CreateCompilation(string source, LanguageVersion languageVersion = LanguageVersion.CSharp14)
+    private static CSharpCompilation CreateCompilation(
+        string source,
+        LanguageVersion languageVersion = LanguageVersion.CSharp14,
+        KeyValuePair<string, string>[]? features = null)
     {
         // Get all assembly references for the .NET TFM and ComputeSharp
         MetadataReference[] metadataReferences =
@@ -196,7 +221,7 @@ internal static class CSharpGeneratorTest<TGenerator>
         // Parse the source text
         SyntaxTree sourceTree = CSharpSyntaxTree.ParseText(
             source,
-            CSharpParseOptions.Default.WithLanguageVersion(languageVersion));
+            CSharpParseOptions.Default.WithLanguageVersion(languageVersion).WithFeatures(features ?? []));
 
         // Create the original compilation
         return CSharpCompilation.Create(
@@ -213,13 +238,15 @@ internal static class CSharpGeneratorTest<TGenerator>
     /// <param name="compilation"><inheritdoc cref="GeneratorDriver.RunGeneratorsAndUpdateCompilation" path="/param[@name='outputCompilation']/node()"/></param>
     /// <param name="diagnostics"><inheritdoc cref="GeneratorDriver.RunGeneratorsAndUpdateCompilation" path="/param[@name='diagnostics']/node()"/></param>
     /// <param name="languageVersion">The language version to use to run the test.</param>
+    /// <param name="features">The compiler features to use to run the test, if any.</param>
     private static void RunGenerator(
         string source,
         out Compilation compilation,
         out ImmutableArray<Diagnostic> diagnostics,
-        LanguageVersion languageVersion = LanguageVersion.CSharp14)
+        LanguageVersion languageVersion = LanguageVersion.CSharp14,
+        KeyValuePair<string, string>[]? features = null)
     {
-        Compilation originalCompilation = CreateCompilation(source, languageVersion);
+        Compilation originalCompilation = CreateCompilation(source, languageVersion, features);
 
         // Create the generator driver with the D2D shader generator
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new TGenerator()).WithUpdatedParseOptions(originalCompilation.SyntaxTrees.First().Options);

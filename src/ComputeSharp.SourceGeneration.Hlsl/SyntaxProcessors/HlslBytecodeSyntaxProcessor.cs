@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Immutable;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
+using System.Threading.Tasks;
 using ComputeSharp.SourceGeneration.Extensions;
 using ComputeSharp.SourceGeneration.Helpers;
 using ComputeSharp.SourceGeneration.Models;
@@ -27,17 +29,38 @@ namespace ComputeSharp.SourceGeneration.SyntaxProcessors;
 internal static partial class HlslBytecodeSyntaxProcessor
 {
     /// <summary>
-    /// The shared cache of <see cref="HlslBytecodeInfo"/> values.
+    /// The name of the compiler feature used to configure whether shaders are compiled in parallel. This is set by
+    /// the bundled .targets from the MSBuild property with the same name. Unlike with analyzer config options, this
+    /// can be accessed from the transform step of a generator, so no additional incremental steps are needed.
     /// </summary>
-    private static readonly DynamicCache<HlslBytecodeInfoKey, HlslBytecodeInfo> HlslBytecodeCache = new();
+    private const string EnableParallelShaderCompilationFeatureName = "ComputeSharpEnableParallelShaderCompilation";
 
     /// <summary>
-    /// Gets the <see cref="HlslBytecodeInfo"/> instance for the input shader info.
+    /// The shared cache of (possibly still running) operations producing <see cref="HlslBytecodeInfo"/> values.
+    /// </summary>
+    private static readonly DynamicCache<HlslBytecodeInfoKey, Task<HlslBytecodeInfo>> HlslBytecodeCache = new();
+
+    /// <summary>
+    /// Gets whether shaders should be compiled in parallel (this is the default, unless explicitly disabled).
+    /// </summary>
+    /// <param name="options">The <see cref="ParseOptions"/> instance for the current compilation.</param>
+    /// <returns>Whether shaders should be compiled in parallel.</returns>
+    public static bool IsParallelCompilationEnabled(ParseOptions options)
+    {
+        return
+            !options.Features.TryGetValue(EnableParallelShaderCompilationFeatureName, out string? value) ||
+            !bool.TryParse(value, out bool isEnabled) ||
+            isEnabled;
+    }
+
+    /// <summary>
+    /// Gets a task producing the <see cref="HlslBytecodeInfo"/> instance for the input shader info.
     /// </summary>
     /// <param name="key">The <see cref="HlslBytecodeInfoKey"/> instance for the shader to compile.</param>
+    /// <param name="isParallelCompilationEnabled">Whether to compile the shader on the thread pool. If not, the returned task is already completed.</param>
     /// <param name="token">The <see cref="CancellationToken"/> used to cancel the operation, if needed.</param>
-    /// <returns>The <see cref="HlslBytecodeInfo"/> instance for the current shader.</returns>
-    public static HlslBytecodeInfo GetInfo(ref HlslBytecodeInfoKey key, CancellationToken token)
+    /// <returns>A task producing the <see cref="HlslBytecodeInfo"/> instance for the current shader.</returns>
+    public static Task<HlslBytecodeInfo> GetInfo(ref HlslBytecodeInfoKey key, bool isParallelCompilationEnabled, CancellationToken token)
     {
         static unsafe HlslBytecodeInfo GetInfo(HlslBytecodeInfoKey key, CancellationToken token)
         {
@@ -85,17 +108,62 @@ internal static partial class HlslBytecodeSyntaxProcessor
         // Get or create the HLSL bytecode compilation result for the input key. The dynamic cache
         // will take care of retrieving an existing cached value if the same shader has been compiled
         // already with the same parameters. After this call, callers must use the updated key value.
-        return HlslBytecodeCache.GetOrCreate(ref key, GetInfo, token);
+        if (!isParallelCompilationEnabled)
+        {
+            return HlslBytecodeCache.GetOrCreate(ref key, static (key, token) => Task.FromResult(GetInfo(key, token)), token);
+        }
+
+        // Tasks are shared through the cache, so they must not be canceled along with the current generator run
+        return HlslBytecodeCache.GetOrCreate(ref key, static (key, _) => Task.Run(() => GetInfo(key, CancellationToken.None)), token);
+    }
+
+    /// <summary>
+    /// Gets the info needed to create diagnostics for a given shader type, once its compilation has completed.
+    /// </summary>
+    /// <param name="structDeclarationSymbol">The input <see cref="INamedTypeSymbol"/> instance to process.</param>
+    /// <returns>The <see cref="HlslBytecodeDiagnosticsInfo"/> instance for the current shader.</returns>
+    public static HlslBytecodeDiagnosticsInfo GetDiagnosticsInfo(INamedTypeSymbol structDeclarationSymbol)
+    {
+        _ = structDeclarationSymbol.TryGetAttributeWithFullyQualifiedMetadataName(
+            GetRequiresDoublePrecisionSupportAttributeName(),
+            out AttributeData? attributeData);
+
+        return new(
+            structDeclarationSymbol.ToString()!,
+            structDeclarationSymbol.Locations.FirstOrDefault(),
+            attributeData?.GetLocation());
+    }
+
+    /// <summary>
+    /// Gets all diagnostics for a shader, including the ones from its compilation.
+    /// </summary>
+    /// <param name="shaderDiagnostics">The diagnostics that were already produced for the shader.</param>
+    /// <param name="diagnosticsInfo">The info to create diagnostics for the shader.</param>
+    /// <param name="info">The source <see cref="HlslBytecodeInfo"/> instance.</param>
+    /// <returns>All diagnostics for the shader.</returns>
+    public static EquatableArray<DiagnosticInfo> GetDiagnostics(
+        EquatableArray<DiagnosticInfo> shaderDiagnostics,
+        HlslBytecodeDiagnosticsInfo diagnosticsInfo,
+        HlslBytecodeInfo info)
+    {
+        using ImmutableArrayBuilder<DiagnosticInfo> diagnostics = new();
+
+        diagnostics.AddRange(shaderDiagnostics.AsSpan());
+
+        GetInfoDiagnostics(diagnosticsInfo, info, diagnostics);
+        GetDoublePrecisionSupportDiagnostics(diagnosticsInfo, info, diagnostics);
+
+        return diagnostics.ToImmutable();
     }
 
     /// <summary>
     /// Gets any diagnostics from a processed <see cref="HlslBytecodeInfo"/> instance.
     /// </summary>
-    /// <param name="structDeclarationSymbol">The input <see cref="INamedTypeSymbol"/> instance to process.</param>
+    /// <param name="diagnosticsInfo">The info to create diagnostics for the shader.</param>
     /// <param name="info">The source <see cref="HlslBytecodeInfo"/> instance.</param>
     /// <param name="diagnostics">The collection of produced <see cref="DiagnosticInfo"/> instances.</param>
-    public static void GetInfoDiagnostics(
-        INamedTypeSymbol structDeclarationSymbol,
+    private static void GetInfoDiagnostics(
+        HlslBytecodeDiagnosticsInfo diagnosticsInfo,
         HlslBytecodeInfo info,
         ImmutableArrayBuilder<DiagnosticInfo> diagnostics)
     {
@@ -105,8 +173,8 @@ internal static partial class HlslBytecodeSyntaxProcessor
         {
             diagnostic = DiagnosticInfo.Create(
                 HlslBytecodeFailedWithWin32Exception,
-                structDeclarationSymbol,
-                structDeclarationSymbol,
+                diagnosticsInfo.TypeLocation,
+                diagnosticsInfo.TypeName,
                 win32Error.HResult,
                 win32Error.Message);
         }
@@ -114,8 +182,8 @@ internal static partial class HlslBytecodeSyntaxProcessor
         {
             diagnostic = DiagnosticInfo.Create(
                 HlslBytecodeFailedWithCompilationException,
-                structDeclarationSymbol,
-                structDeclarationSymbol,
+                diagnosticsInfo.TypeLocation,
+                diagnosticsInfo.TypeName,
                 fxcError.Message);
         }
 
@@ -128,11 +196,11 @@ internal static partial class HlslBytecodeSyntaxProcessor
     /// <summary>
     /// Gets the diagnostics for when double precision support is configured incorrectly.
     /// </summary>
-    /// <param name="structDeclarationSymbol">The input <see cref="INamedTypeSymbol"/> instance to process.</param>
+    /// <param name="diagnosticsInfo">The info to create diagnostics for the shader.</param>
     /// <param name="info">The source <see cref="HlslBytecodeInfo"/> instance.</param>
     /// <param name="diagnostics">The collection of produced <see cref="DiagnosticInfo"/> instances.</param>
-    public static void GetDoublePrecisionSupportDiagnostics(
-        INamedTypeSymbol structDeclarationSymbol,
+    private static void GetDoublePrecisionSupportDiagnostics(
+        HlslBytecodeDiagnosticsInfo diagnosticsInfo,
         HlslBytecodeInfo info,
         ImmutableArrayBuilder<DiagnosticInfo> diagnostics)
     {
@@ -142,9 +210,7 @@ internal static partial class HlslBytecodeSyntaxProcessor
             return;
         }
 
-        bool hasRequiresDoublePrecisionSupportAttribute = structDeclarationSymbol.TryGetAttributeWithFullyQualifiedMetadataName(
-            GetRequiresDoublePrecisionSupportAttributeName(),
-            out AttributeData? attributeData);
+        bool hasRequiresDoublePrecisionSupportAttribute = diagnosticsInfo.RequiresDoublePrecisionSupportAttributeLocation is not null;
 
         // Check the two cases where diagnostics are necessary:
         //   - The shader does not have [[D2D]RequiresDoublePrecisionSupport], but it needs it
@@ -153,15 +219,15 @@ internal static partial class HlslBytecodeSyntaxProcessor
         {
             diagnostics.Add(DiagnosticInfo.Create(
                 MissingRequiresDoublePrecisionSupportAttribute,
-                structDeclarationSymbol,
-                structDeclarationSymbol));
+                diagnosticsInfo.TypeLocation,
+                diagnosticsInfo.TypeName));
         }
         else if (hasRequiresDoublePrecisionSupportAttribute && !success.RequiresDoublePrecisionSupport)
         {
             diagnostics.Add(DiagnosticInfo.Create(
                 UnnecessaryRequiresDoublePrecisionSupportAttribute,
-                attributeData!.GetLocation(),
-                structDeclarationSymbol));
+                diagnosticsInfo.RequiresDoublePrecisionSupportAttributeLocation,
+                diagnosticsInfo.TypeName));
         }
     }
 

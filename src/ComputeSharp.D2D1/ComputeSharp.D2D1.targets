@@ -1,0 +1,11 @@
+<Project>
+
+  <!--
+    Forward the property to configure parallel shader compilation to the source generators. This is
+    enabled by default, and it can be disabled by setting the property to 'false' in a project file.
+  -->
+  <PropertyGroup Condition="'$(ComputeSharpEnableParallelShaderCompilation)' != ''">
+    <Features>$(Features);ComputeSharpEnableParallelShaderCompilation=$(ComputeSharpEnableParallelShaderCompilation)</Features>
+  </PropertyGroup>
+
+</Project>

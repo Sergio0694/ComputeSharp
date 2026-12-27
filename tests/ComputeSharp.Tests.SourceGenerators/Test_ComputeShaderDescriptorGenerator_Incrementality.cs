@@ -86,12 +86,14 @@ public class Test_ComputeShaderDescriptorGenerator_Incrementality
             }
             """;
 
+        // The model also has the locations to use for diagnostics, so it changes along with the syntax
+        // tree. Those are removed in the output step, so no sources are generated again regardless.
         CSharpGeneratorTest<ComputeShaderDescriptorGenerator>.VerifyIncrementalSteps(
             source,
             updatedSource,
-            executeReason: IncrementalStepRunReason.Unchanged,
+            executeReason: IncrementalStepRunReason.Modified,
             diagnosticsReason: null,
-            outputReason: IncrementalStepRunReason.Cached,
+            outputReason: IncrementalStepRunReason.Unchanged,
             diagnosticsSourceReason: null,
             sourceReason: IncrementalStepRunReason.Cached);
     }

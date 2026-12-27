@@ -59,7 +59,7 @@ public sealed partial class D2DPixelShaderSourceGenerator : IIncrementalGenerato
                         isCompilationEnabled);
 
                     // Get the existing compiled shader, or compile the processed HLSL code
-                    HlslBytecodeInfo hlslInfo = HlslBytecodeSyntaxProcessor.GetInfo(ref hlslInfoKey, token);
+                    HlslBytecodeInfo hlslInfo = HlslBytecodeSyntaxProcessor.GetInfo(ref hlslInfoKey, isParallelCompilationEnabled: false, token).GetAwaiter().GetResult();
 
                     token.ThrowIfCancellationRequested();
 
