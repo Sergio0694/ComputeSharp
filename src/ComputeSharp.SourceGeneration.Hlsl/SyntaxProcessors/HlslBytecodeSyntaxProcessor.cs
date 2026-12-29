@@ -47,10 +47,7 @@ internal static partial class HlslBytecodeSyntaxProcessor
     /// <returns>Whether shaders should be compiled in parallel.</returns>
     public static bool IsParallelCompilationEnabled(ParseOptions options)
     {
-        return
-            !options.Features.TryGetValue(EnableParallelShaderCompilationFeatureName, out string? value) ||
-            !bool.TryParse(value, out bool isEnabled) ||
-            isEnabled;
+        return options.GetBooleanFeatureValue(EnableParallelShaderCompilationFeatureName, defaultValue: true);
     }
 
     /// <summary>
