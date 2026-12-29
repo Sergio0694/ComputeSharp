@@ -19,8 +19,7 @@ namespace ComputeSharp.SourceGenerators.Models;
 /// <param name="ResourceDescriptors">The sequence of resource descriptors for the shader.</param>
 /// <param name="HlslInfoKey">The key with processed info on the shader.</param>
 /// <param name="HlslInfoTask">The task producing the value with processed info on the shader.</param>
-/// <param name="HlslDiagnosticsInfo">The info to create diagnostics for the compiled shader.</param>
-/// <param name="Diagnostcs">The discovered diagnostics, if any.</param>
+/// <param name="DiagnostcsTask">The task producing the discovered diagnostics, if any.</param>
 internal sealed record ShaderInfo(
     HierarchyInfo Hierarchy,
     int ThreadsX,
@@ -34,11 +33,15 @@ internal sealed record ShaderInfo(
     EquatableArray<ResourceDescriptor> ResourceDescriptors,
     HlslBytecodeInfoKey HlslInfoKey,
     Task<HlslBytecodeInfo> HlslInfoTask,
-    HlslBytecodeDiagnosticsInfo HlslDiagnosticsInfo,
-    EquatableArray<DiagnosticInfo> Diagnostcs) : IConstantBufferInfo
+    Task<EquatableArray<DiagnosticInfo>>? DiagnostcsTask) : IConstantBufferInfo
 {
     /// <summary>
     /// Gets the value with processed info on the shader (this blocks if the shader is still being compiled).
     /// </summary>
     public HlslBytecodeInfo HlslInfo => HlslInfoTask.GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Gets the discovered diagnostics, if any (this blocks if the shader is still being compiled).
+    /// </summary>
+    public EquatableArray<DiagnosticInfo> Diagnostcs => DiagnostcsTask?.GetAwaiter().GetResult() ?? default;
 }

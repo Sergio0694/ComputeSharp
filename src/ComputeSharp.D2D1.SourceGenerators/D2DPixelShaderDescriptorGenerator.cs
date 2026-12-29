@@ -167,8 +167,8 @@ public sealed partial class D2DPixelShaderDescriptorGenerator : IIncrementalGene
 
                     token.ThrowIfCancellationRequested();
 
-                    // Diagnostics for the compilation are only created later, to avoid waiting for it here
-                    HlslBytecodeDiagnosticsInfo hlslDiagnosticsInfo = HlslBytecodeSyntaxProcessor.GetDiagnosticsInfo(typeSymbol);
+                    // Append any diagnostic for the shader compilation (without waiting for it to complete here)
+                    Task<EquatableArray<DiagnosticInfo>> diagnosticsTask = HlslBytecodeSyntaxProcessor.GetDiagnosticsAsync(typeSymbol, hlslInfoTask, diagnostics.ToImmutable());
 
                     token.ThrowIfCancellationRequested();
 
@@ -194,8 +194,7 @@ public sealed partial class D2DPixelShaderDescriptorGenerator : IIncrementalGene
                         PixelOptions: pixelOptions,
                         HlslInfoKey: hlslInfoKey,
                         HlslInfoTask: hlslInfoTask,
-                        HlslDiagnosticsInfo: hlslDiagnosticsInfo,
-                        Diagnostcs: diagnostics.ToImmutable());
+                        DiagnostcsTask: diagnosticsTask);
                 })
             .WithTrackingName(WellKnownTrackingNames.Execute)
             .Where(static item => item is not null)!;
@@ -204,14 +203,14 @@ public sealed partial class D2DPixelShaderDescriptorGenerator : IIncrementalGene
         // First, select an incremental provider with just the diagnostics, which will trigger every time any of them changes.
         IncrementalValuesProvider<EquatableArray<DiagnosticInfo>> diagnosticInfo =
             shaderInfo
-            .Select(static (item, _) => HlslBytecodeSyntaxProcessor.GetDiagnostics(item.Diagnostcs, item.HlslDiagnosticsInfo, item.HlslInfo))
+            .Select(static (item, _) => item.Diagnostcs)
             .WithTrackingName(WellKnownTrackingNames.Diagnostics)
             .Where(static item => !item.IsEmpty);
 
         // Next, select one with just the shader info (and no diagnostics), so that changes there don't trigger generation unnecessarily
         IncrementalValuesProvider<D2D1ShaderInfo> outputInfo =
             shaderInfo
-            .Select(static (item, _) => item with { HlslDiagnosticsInfo = default, Diagnostcs = default })
+            .Select(static (item, _) => item with { DiagnostcsTask = null })
             .WithTrackingName(WellKnownTrackingNames.Output);
 
         // Output the diagnostics, if any

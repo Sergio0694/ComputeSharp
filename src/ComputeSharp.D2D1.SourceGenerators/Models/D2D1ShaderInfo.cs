@@ -23,8 +23,7 @@ namespace ComputeSharp.D2D1.SourceGenerators.Models;
 /// <param name="PixelOptions">The pixel options used by the shader.</param>
 /// <param name="HlslInfoKey">The key with processed info on the shader.</param>
 /// <param name="HlslInfoTask">The task producing the value with processed info on the shader.</param>
-/// <param name="HlslDiagnosticsInfo">The info to create diagnostics for the compiled shader.</param>
-/// <param name="Diagnostcs">The discovered diagnostics, if any.</param>
+/// <param name="DiagnostcsTask">The task producing the discovered diagnostics, if any.</param>
 internal sealed record D2D1ShaderInfo(
     HierarchyInfo Hierarchy,
     EquatableArray<byte> EffectId,
@@ -42,11 +41,15 @@ internal sealed record D2D1ShaderInfo(
     D2D1PixelOptions PixelOptions,
     HlslBytecodeInfoKey HlslInfoKey,
     Task<HlslBytecodeInfo> HlslInfoTask,
-    HlslBytecodeDiagnosticsInfo HlslDiagnosticsInfo,
-    EquatableArray<DiagnosticInfo> Diagnostcs) : IConstantBufferInfo
+    Task<EquatableArray<DiagnosticInfo>>? DiagnostcsTask) : IConstantBufferInfo
 {
     /// <summary>
     /// Gets the value with processed info on the shader (this blocks if the shader is still being compiled).
     /// </summary>
     public HlslBytecodeInfo HlslInfo => HlslInfoTask.GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Gets the discovered diagnostics, if any (this blocks if the shader is still being compiled).
+    /// </summary>
+    public EquatableArray<DiagnosticInfo> Diagnostcs => DiagnostcsTask?.GetAwaiter().GetResult() ?? default;
 }

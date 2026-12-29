@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Immutable;
 using System.ComponentModel;
-using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -109,40 +108,25 @@ internal static partial class HlslBytecodeSyntaxProcessor
     }
 
     /// <summary>
-    /// Gets the info needed to create diagnostics for a given shader type, once its compilation has completed.
+    /// Gets all diagnostics for a shader, including the ones for its compilation (once that has completed).
     /// </summary>
     /// <param name="structDeclarationSymbol">The input <see cref="INamedTypeSymbol"/> instance to process.</param>
-    /// <returns>The <see cref="HlslBytecodeDiagnosticsInfo"/> instance for the current shader.</returns>
-    public static HlslBytecodeDiagnosticsInfo GetDiagnosticsInfo(INamedTypeSymbol structDeclarationSymbol)
-    {
-        _ = structDeclarationSymbol.TryGetAttributeWithFullyQualifiedMetadataName(
-            GetRequiresDoublePrecisionSupportAttributeName(),
-            out AttributeData? attributeData);
-
-        return new(
-            structDeclarationSymbol.ToString()!,
-            structDeclarationSymbol.Locations.FirstOrDefault(),
-            attributeData?.GetLocation());
-    }
-
-    /// <summary>
-    /// Gets all diagnostics for a shader, including the ones from its compilation.
-    /// </summary>
+    /// <param name="infoTask">The task producing the <see cref="HlslBytecodeInfo"/> instance for the shader.</param>
     /// <param name="shaderDiagnostics">The diagnostics that were already produced for the shader.</param>
-    /// <param name="diagnosticsInfo">The info to create diagnostics for the shader.</param>
-    /// <param name="info">The source <see cref="HlslBytecodeInfo"/> instance.</param>
-    /// <returns>All diagnostics for the shader.</returns>
-    public static EquatableArray<DiagnosticInfo> GetDiagnostics(
-        EquatableArray<DiagnosticInfo> shaderDiagnostics,
-        HlslBytecodeDiagnosticsInfo diagnosticsInfo,
-        HlslBytecodeInfo info)
+    /// <returns>A task producing all diagnostics for the shader.</returns>
+    public static async Task<EquatableArray<DiagnosticInfo>> GetDiagnosticsAsync(
+        INamedTypeSymbol structDeclarationSymbol,
+        Task<HlslBytecodeInfo> infoTask,
+        ImmutableArray<DiagnosticInfo> shaderDiagnostics)
     {
+        HlslBytecodeInfo info = await infoTask.ConfigureAwait(false);
+
         using ImmutableArrayBuilder<DiagnosticInfo> diagnostics = new();
 
         diagnostics.AddRange(shaderDiagnostics.AsSpan());
 
-        GetInfoDiagnostics(diagnosticsInfo, info, diagnostics);
-        GetDoublePrecisionSupportDiagnostics(diagnosticsInfo, info, diagnostics);
+        GetInfoDiagnostics(structDeclarationSymbol, info, diagnostics);
+        GetDoublePrecisionSupportDiagnostics(structDeclarationSymbol, info, diagnostics);
 
         return diagnostics.ToImmutable();
     }
@@ -150,11 +134,11 @@ internal static partial class HlslBytecodeSyntaxProcessor
     /// <summary>
     /// Gets any diagnostics from a processed <see cref="HlslBytecodeInfo"/> instance.
     /// </summary>
-    /// <param name="diagnosticsInfo">The info to create diagnostics for the shader.</param>
+    /// <param name="structDeclarationSymbol">The input <see cref="INamedTypeSymbol"/> instance to process.</param>
     /// <param name="info">The source <see cref="HlslBytecodeInfo"/> instance.</param>
     /// <param name="diagnostics">The collection of produced <see cref="DiagnosticInfo"/> instances.</param>
-    private static void GetInfoDiagnostics(
-        HlslBytecodeDiagnosticsInfo diagnosticsInfo,
+    public static void GetInfoDiagnostics(
+        INamedTypeSymbol structDeclarationSymbol,
         HlslBytecodeInfo info,
         ImmutableArrayBuilder<DiagnosticInfo> diagnostics)
     {
@@ -164,8 +148,8 @@ internal static partial class HlslBytecodeSyntaxProcessor
         {
             diagnostic = DiagnosticInfo.Create(
                 HlslBytecodeFailedWithWin32Exception,
-                diagnosticsInfo.TypeLocation,
-                diagnosticsInfo.TypeName,
+                structDeclarationSymbol,
+                structDeclarationSymbol,
                 win32Error.HResult,
                 win32Error.Message);
         }
@@ -173,8 +157,8 @@ internal static partial class HlslBytecodeSyntaxProcessor
         {
             diagnostic = DiagnosticInfo.Create(
                 HlslBytecodeFailedWithCompilationException,
-                diagnosticsInfo.TypeLocation,
-                diagnosticsInfo.TypeName,
+                structDeclarationSymbol,
+                structDeclarationSymbol,
                 fxcError.Message);
         }
 
@@ -187,11 +171,11 @@ internal static partial class HlslBytecodeSyntaxProcessor
     /// <summary>
     /// Gets the diagnostics for when double precision support is configured incorrectly.
     /// </summary>
-    /// <param name="diagnosticsInfo">The info to create diagnostics for the shader.</param>
+    /// <param name="structDeclarationSymbol">The input <see cref="INamedTypeSymbol"/> instance to process.</param>
     /// <param name="info">The source <see cref="HlslBytecodeInfo"/> instance.</param>
     /// <param name="diagnostics">The collection of produced <see cref="DiagnosticInfo"/> instances.</param>
-    private static void GetDoublePrecisionSupportDiagnostics(
-        HlslBytecodeDiagnosticsInfo diagnosticsInfo,
+    public static void GetDoublePrecisionSupportDiagnostics(
+        INamedTypeSymbol structDeclarationSymbol,
         HlslBytecodeInfo info,
         ImmutableArrayBuilder<DiagnosticInfo> diagnostics)
     {
@@ -201,7 +185,9 @@ internal static partial class HlslBytecodeSyntaxProcessor
             return;
         }
 
-        bool hasRequiresDoublePrecisionSupportAttribute = diagnosticsInfo.RequiresDoublePrecisionSupportAttributeLocation is not null;
+        bool hasRequiresDoublePrecisionSupportAttribute = structDeclarationSymbol.TryGetAttributeWithFullyQualifiedMetadataName(
+            GetRequiresDoublePrecisionSupportAttributeName(),
+            out AttributeData? attributeData);
 
         // Check the two cases where diagnostics are necessary:
         //   - The shader does not have [[D2D]RequiresDoublePrecisionSupport], but it needs it
@@ -210,15 +196,15 @@ internal static partial class HlslBytecodeSyntaxProcessor
         {
             diagnostics.Add(DiagnosticInfo.Create(
                 MissingRequiresDoublePrecisionSupportAttribute,
-                diagnosticsInfo.TypeLocation,
-                diagnosticsInfo.TypeName));
+                structDeclarationSymbol,
+                structDeclarationSymbol));
         }
         else if (hasRequiresDoublePrecisionSupportAttribute && !success.RequiresDoublePrecisionSupport)
         {
             diagnostics.Add(DiagnosticInfo.Create(
                 UnnecessaryRequiresDoublePrecisionSupportAttribute,
-                diagnosticsInfo.RequiresDoublePrecisionSupportAttributeLocation,
-                diagnosticsInfo.TypeName));
+                attributeData!.GetLocation(),
+                structDeclarationSymbol));
         }
     }
 
