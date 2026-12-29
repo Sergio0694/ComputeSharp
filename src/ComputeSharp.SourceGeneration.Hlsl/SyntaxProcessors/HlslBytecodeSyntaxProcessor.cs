@@ -36,15 +36,9 @@ internal static partial class HlslBytecodeSyntaxProcessor
     private const string EnableParallelShaderCompilationFeatureName = "ComputeSharpEnableParallelShaderCompilation";
 
     /// <summary>
-    /// The shared cache of (possibly still running) operations producing <see cref="HlslBytecodeInfo"/> values,
-    /// along with the tokens that can cancel them.
+    /// The shared cache of <see cref="HlslBytecodeInfo"/> values.
     /// </summary>
-    /// <remarks>
-    /// Operations that are still running are only reused within the same generator run (ie. if the token is the same).
-    /// Other runs can't rely on them, as they might be canceled at any time. This also discards all canceled operations.
-    /// </remarks>
-    private static readonly DynamicCache<HlslBytecodeInfoKey, (Task<HlslBytecodeInfo> Task, CancellationToken Token)> HlslBytecodeCache = new(
-        static (value, token) => value.Task.IsCompletedSuccessfully || (!value.Task.IsCompleted && value.Token == token));
+    private static readonly AsyncDynamicCache<HlslBytecodeInfoKey, HlslBytecodeInfo> HlslBytecodeCache = new();
 
     /// <summary>
     /// Gets whether shaders should be compiled in parallel (this is the default, unless explicitly disabled).
@@ -111,12 +105,7 @@ internal static partial class HlslBytecodeSyntaxProcessor
         // Get or create the HLSL bytecode compilation result for the input key. The dynamic cache
         // will take care of retrieving an existing cached value if the same shader has been compiled
         // already with the same parameters. After this call, callers must use the updated key value.
-        if (!isParallelCompilationEnabled)
-        {
-            return HlslBytecodeCache.GetOrCreate(ref key, static (key, token) => (Task.FromResult(GetInfo(key, token)), token), token).Task;
-        }
-
-        return HlslBytecodeCache.GetOrCreate(ref key, static (key, token) => (Task.Run(() => GetInfo(key, token), token), token), token).Task;
+        return HlslBytecodeCache.GetOrCreateAsync(ref key, GetInfo, runOnThreadPool: isParallelCompilationEnabled, token);
     }
 
     /// <summary>
