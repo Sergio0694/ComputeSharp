@@ -1,14 +1,12 @@
 using System;
 using System.IO;
 using System.Reflection;
-using System.Runtime.InteropServices;
 using ComputeSharp.D2D1.Descriptors;
 using ComputeSharp.D2D1.Interop;
 using ComputeSharp.D2D1.Tests.Helpers;
 using ComputeSharp.SwapChain.Shaders.D2D1;
+using ComputeSharp.Tests.Helpers;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
 
 namespace ComputeSharp.D2D1.Tests;
 
@@ -78,29 +76,21 @@ public class ShadersTests
 
     [TestMethod]
     [Ignore]
-    public unsafe void ContouredLayers()
+    public void ContouredLayers()
     {
         string assemblyPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
         string expectedPath = Path.Combine(assemblyPath, "Assets", "Textures", "RustyMetal.png");
 
-        D2D1ResourceTextureManager resourceTextureManager;
+        Image texture = Image.LoadAsRgba32(expectedPath);
 
-        using (Image<Rgba32> texture = Image.Load<Rgba32>(expectedPath))
-        {
-            if (!texture.DangerousTryGetSinglePixelMemory(out Memory<Rgba32> pixels))
-            {
-                Assert.Inconclusive();
-            }
-
-            resourceTextureManager = new D2D1ResourceTextureManager(
-                extents: [(uint)texture.Width, (uint)texture.Height],
-                bufferPrecision: D2D1BufferPrecision.UInt8Normalized,
-                channelDepth: D2D1ChannelDepth.Four,
-                filter: D2D1Filter.MinMagMipLinear,
-                extendModes: [D2D1ExtendMode.Mirror, D2D1ExtendMode.Mirror],
-                data: MemoryMarshal.AsBytes(pixels.Span),
-                strides: [(uint)(texture.Width * sizeof(Rgba32))]);
-        }
+        D2D1ResourceTextureManager resourceTextureManager = new(
+            extents: [(uint)texture.Width, (uint)texture.Height],
+            bufferPrecision: D2D1BufferPrecision.UInt8Normalized,
+            channelDepth: D2D1ChannelDepth.Four,
+            filter: D2D1Filter.MinMagMipLinear,
+            extendModes: [D2D1ExtendMode.Mirror, D2D1ExtendMode.Mirror],
+            data: texture.Pixels,
+            strides: [(uint)texture.Stride]);
 
         ContouredLayers shader = new(0f, new int2(1280, 720));
 

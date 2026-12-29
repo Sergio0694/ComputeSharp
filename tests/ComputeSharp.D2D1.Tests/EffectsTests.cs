@@ -5,21 +5,12 @@ using ComputeSharp.D2D1.Tests.Effects;
 using ComputeSharp.D2D1.Tests.Helpers;
 using ComputeSharp.Tests.Helpers;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
 
 namespace ComputeSharp.D2D1.Tests;
 
 [TestClass]
 public class EffectsTests
 {
-    [AssemblyInitialize]
-    public static void ConfigureImageSharp(TestContext _)
-    {
-        Configuration.Default.PreferContiguousImageBuffers = true;
-    }
-
     [TestMethod]
     public void Invert()
     {
@@ -76,18 +67,14 @@ public class EffectsTests
         string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
         string temporaryPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "temp");
         string sourcePath = Path.Combine(assetsPath, Path.ChangeExtension(filename, "png"));
-        string destinationPathForCpu = Path.Combine(temporaryPath, Path.ChangeExtension($"{filename}_{radius}_{numberOfComponents}_cpu", "png"));
-        string destinationPathForGpu = Path.Combine(temporaryPath, Path.ChangeExtension($"{filename}_{radius}_{numberOfComponents}_gpu", "png"));
+        string destinationPath = Path.Combine(temporaryPath, Path.ChangeExtension($"{filename}_{radius}_{numberOfComponents}", "png"));
 
         _ = Directory.CreateDirectory(temporaryPath);
 
-        using Image<Rgba32> original = Image.Load<Rgba32>(sourcePath);
-        using Image<Rgba32> cpu = original.Clone(c => c.BokehBlur(radius, numberOfComponents, 3));
+        Image expected = BlurHelper.BokehBlur(Image.LoadAsRgba32(sourcePath), radius, numberOfComponents);
 
-        cpu.SaveAsPng(destinationPathForCpu);
+        new BokehBlurEffect(radius, numberOfComponents).ApplyEffect(sourcePath, destinationPath);
 
-        new BokehBlurEffect(radius, numberOfComponents).ApplyEffect(sourcePath, destinationPathForGpu);
-
-        TolerantImageComparer.AssertEqual(destinationPathForCpu, destinationPathForGpu, 0.00002f);
+        TolerantImageComparer.AssertEqual(expected, Image.LoadAsRgba32(destinationPath), 0.00002f);
     }
 }

@@ -4,10 +4,10 @@ using System.IO;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using ComputeSharp.BokehBlur.Primitives;
 using ComputeSharp.D2D1.Interop;
 using ComputeSharp.D2D1.Tests.Extensions;
 using ComputeSharp.D2D1.Tests.Helpers;
-using SixLabors.ImageSharp;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 

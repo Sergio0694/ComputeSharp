@@ -9,8 +9,6 @@ using ComputeSharp.D2D1.Interop;
 using ComputeSharp.D2D1.Tests.Helpers;
 using ComputeSharp.Tests.Helpers;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 
@@ -207,12 +205,7 @@ public partial class D2D1ResourceTextureManagerTests
         string assemblyPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
         string expectedPath = Path.Combine(assemblyPath, "Assets", "Landscape.png");
 
-        using Image<Rgba32> expected = Image.Load<Rgba32>(expectedPath);
-
-        if (!expected.DangerousTryGetSinglePixelMemory(out Memory<Rgba32> pixels))
-        {
-            Assert.Inconclusive();
-        }
+        Image expected = Image.LoadAsRgba32(expectedPath);
 
         D2D1ResourceTextureManager.Initialize(
             resourceTextureManager: resourceTextureManager.Get(),
@@ -222,8 +215,8 @@ public partial class D2D1ResourceTextureManagerTests
             channelDepth: D2D1ChannelDepth.Four,
             filter: D2D1Filter.MinMagMipPoint,
             extendModes: [D2D1ExtendMode.Clamp, D2D1ExtendMode.Clamp],
-            data: MemoryMarshal.AsBytes(pixels.Span),
-            strides: [(uint)(sizeof(Rgba32) * expected.Width)]);
+            data: expected.Pixels,
+            strides: [(uint)expected.Stride]);
 
         using ComPtr<ID2D1Bitmap> d2D1BitmapTarget = D2D1Helper.CreateD2D1BitmapAndSetAsTarget(d2D1DeviceContext.Get(), (uint)expected.Width, (uint)expected.Height);
 
@@ -264,12 +257,7 @@ public partial class D2D1ResourceTextureManagerTests
         string assemblyPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
         string expectedPath = Path.Combine(assemblyPath, "Assets", "Landscape.png");
 
-        using Image<Rgba32> expected = Image.Load<Rgba32>(expectedPath);
-
-        if (!expected.DangerousTryGetSinglePixelMemory(out Memory<Rgba32> pixels))
-        {
-            Assert.Inconclusive();
-        }
+        Image expected = Image.LoadAsRgba32(expectedPath);
 
         using ComPtr<ID2D1Bitmap> d2D1BitmapTarget = D2D1Helper.CreateD2D1BitmapAndSetAsTarget(d2D1DeviceContext.Get(), (uint)expected.Width, (uint)expected.Height);
 
@@ -281,8 +269,8 @@ public partial class D2D1ResourceTextureManagerTests
             channelDepth: D2D1ChannelDepth.Four,
             filter: D2D1Filter.MinMagMipPoint,
             extendModes: [D2D1ExtendMode.Clamp, D2D1ExtendMode.Clamp],
-            data: MemoryMarshal.AsBytes(pixels.Span),
-            strides: [(uint)(sizeof(Rgba32) * expected.Width)]);
+            data: expected.Pixels,
+            strides: [(uint)expected.Stride]);
 
         for (int i = 0; i < drawCount; i++)
         {
@@ -324,12 +312,7 @@ public partial class D2D1ResourceTextureManagerTests
         string assemblyPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
         string expectedPath = Path.Combine(assemblyPath, "Assets", "Landscape.png");
 
-        using Image<Rgba32> expected = Image.Load<Rgba32>(expectedPath);
-
-        if (!expected.DangerousTryGetSinglePixelMemory(out Memory<Rgba32> pixels))
-        {
-            Assert.Inconclusive();
-        }
+        Image expected = Image.LoadAsRgba32(expectedPath);
 
         D2D1ResourceTextureManager resourceTextureManager = new(
             resourceId: Guid.NewGuid(),
@@ -338,8 +321,8 @@ public partial class D2D1ResourceTextureManagerTests
             channelDepth: D2D1ChannelDepth.Four,
             filter: D2D1Filter.MinMagMipPoint,
             extendModes: [D2D1ExtendMode.Clamp, D2D1ExtendMode.Clamp],
-            data: MemoryMarshal.AsBytes(pixels.Span),
-            strides: [(uint)(sizeof(Rgba32) * expected.Width)]);
+            data: expected.Pixels,
+            strides: [(uint)expected.Stride]);
 
         using ComPtr<IUnknown> unknown = default;
 
@@ -377,17 +360,8 @@ public partial class D2D1ResourceTextureManagerTests
         string wallpaper0Path = Path.Combine(assemblyPath, "Assets", "Wallpaper0.png");
         string wallpaper1Path = Path.Combine(assemblyPath, "Assets", "Wallpaper1.png");
 
-        using Image<Rgba32> expected0 = Image.Load<Rgba32>(wallpaper0Path);
-        using Image<Rgba32> expected1 = Image.Load<Rgba32>(wallpaper1Path);
-
-        Memory<Rgba32> pixels0 = Memory<Rgba32>.Empty;
-        Memory<Rgba32> pixels1 = Memory<Rgba32>.Empty;
-
-        if (!expected0.DangerousTryGetSinglePixelMemory(out pixels0) ||
-            !expected1.DangerousTryGetSinglePixelMemory(out pixels1))
-        {
-            Assert.Inconclusive();
-        }
+        Image expected0 = Image.LoadAsRgba32(wallpaper0Path);
+        Image expected1 = Image.LoadAsRgba32(wallpaper1Path);
 
         using ComPtr<IUnknown> resourceTextureManager0 = default;
         using ComPtr<IUnknown> resourceTextureManager1 = default;
@@ -403,8 +377,8 @@ public partial class D2D1ResourceTextureManagerTests
             channelDepth: D2D1ChannelDepth.Four,
             filter: D2D1Filter.MinMagMipPoint,
             extendModes: [D2D1ExtendMode.Clamp, D2D1ExtendMode.Clamp],
-            data: MemoryMarshal.AsBytes(pixels0.Span),
-            strides: [(uint)(sizeof(Rgba32) * expected0.Width)]);
+            data: expected0.Pixels,
+            strides: [(uint)expected0.Stride]);
 
         D2D1ResourceTextureManager.Initialize(
             resourceTextureManager: resourceTextureManager1.Get(),
@@ -414,8 +388,8 @@ public partial class D2D1ResourceTextureManagerTests
             channelDepth: D2D1ChannelDepth.Four,
             filter: D2D1Filter.MinMagMipPoint,
             extendModes: [D2D1ExtendMode.Clamp, D2D1ExtendMode.Clamp],
-            data: MemoryMarshal.AsBytes(pixels1.Span),
-            strides: [(uint)(sizeof(Rgba32) * expected0.Width)]);
+            data: expected1.Pixels,
+            strides: [(uint)expected0.Stride]);
 
         using (ComPtr<ID2D1Effect> d2D1Effect = default)
         {
@@ -488,12 +462,7 @@ public partial class D2D1ResourceTextureManagerTests
         string assemblyPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
         string expectedPath = Path.Combine(assemblyPath, "Assets", "WallpapersStack.png");
 
-        using Image<Rgba32> expected = Image.Load<Rgba32>(expectedPath);
-
-        if (!expected.DangerousTryGetSinglePixelMemory(out Memory<Rgba32> pixels))
-        {
-            Assert.Inconclusive();
-        }
+        Image expected = Image.LoadAsRgba32(expectedPath);
 
         IndexFrom3DResourceTextureShader shader = new(expected.Height / 4);
 
@@ -513,8 +482,8 @@ public partial class D2D1ResourceTextureManagerTests
             channelDepth: D2D1ChannelDepth.Four,
             filter: D2D1Filter.MinMagMipPoint,
             extendModes: [D2D1ExtendMode.Clamp, D2D1ExtendMode.Clamp, D2D1ExtendMode.Clamp],
-            data: MemoryMarshal.AsBytes(pixels.Span),
-            strides: [(uint)(sizeof(Rgba32) * expected.Width), (uint)(sizeof(Rgba32) * expected.Width * (expected.Height / 4))]);
+            data: expected.Pixels,
+            strides: [(uint)expected.Stride, (uint)(expected.Stride * (expected.Height / 4))]);
 
         using ComPtr<ID2D1Bitmap> d2D1BitmapTarget = D2D1Helper.CreateD2D1BitmapAndSetAsTarget(d2D1DeviceContext.Get(), (uint)expected.Width, (uint)expected.Height);
 
@@ -608,9 +577,10 @@ public partial class D2D1ResourceTextureManagerTests
         byte[] resultingBytes = new byte[width];
         int i = 0;
 
-        foreach (Bgra32 pixel in new ReadOnlySpan<Bgra32>(d2D1MappedRect.bits, width))
+        foreach (uint pixel in new ReadOnlySpan<uint>(d2D1MappedRect.bits, width))
         {
-            resultingBytes[i++] = pixel.B;
+            // The first byte of each BGRA32 pixel is the blue channel
+            resultingBytes[i++] = (byte)pixel;
         }
 
         Assert.IsTrue(texture.AsSpan().SequenceEqual(resultingBytes));
@@ -703,9 +673,10 @@ public partial class D2D1ResourceTextureManagerTests
 
         for (int y = 0; y < height; y++)
         {
-            foreach (Bgra32 pixel in new ReadOnlySpan<Bgra32>(d2D1MappedRect.bits + (d2D1MappedRect.pitch * y), width))
+            foreach (uint pixel in new ReadOnlySpan<uint>(d2D1MappedRect.bits + (d2D1MappedRect.pitch * y), width))
             {
-                resultingBytes[i++] = pixel.B;
+                // The first byte of each BGRA32 pixel is the blue channel
+                resultingBytes[i++] = (byte)pixel;
             }
         }
 
@@ -879,9 +850,10 @@ public partial class D2D1ResourceTextureManagerTests
 
         for (int y = 0; y < height * depth; y++)
         {
-            foreach (Bgra32 pixel in new ReadOnlySpan<Bgra32>(d2D1MappedRect.bits + (d2D1MappedRect.pitch * y), width))
+            foreach (uint pixel in new ReadOnlySpan<uint>(d2D1MappedRect.bits + (d2D1MappedRect.pitch * y), width))
             {
-                resultingBytes[i++] = pixel.B;
+                // The first byte of each BGRA32 pixel is the blue channel
+                resultingBytes[i++] = (byte)pixel;
             }
         }
 

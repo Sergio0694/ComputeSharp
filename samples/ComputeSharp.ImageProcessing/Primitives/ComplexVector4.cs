@@ -3,7 +3,7 @@
 
 using System.Runtime.CompilerServices;
 
-namespace SixLabors.ImageSharp;
+namespace ComputeSharp.BokehBlur.Primitives;
 
 /// <summary>
 /// A vector with 4 values of type <see cref="Complex64"/>.

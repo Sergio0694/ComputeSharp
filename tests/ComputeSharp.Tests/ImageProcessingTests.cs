@@ -5,9 +5,6 @@ using ComputeSharp.Tests.Attributes;
 using ComputeSharp.Tests.Extensions;
 using ComputeSharp.Tests.Helpers;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Processing;
-using ImageSharpRgba32 = SixLabors.ImageSharp.PixelFormats.Rgba32;
 
 namespace ComputeSharp.Tests;
 
@@ -22,22 +19,15 @@ public class ImageProcessingTests
         // unit test if the target device is not available, as we skip the preprocessing.
         _ = device.Get();
 
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
+        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets", "CityWith1920x1280Resizing.png");
 
-        using Image<ImageSharpRgba32> original = Image.Load<ImageSharpRgba32>(Path.Combine(path, "city.jpg"));
+        Image expected = BlurHelper.BokehBlur(Image.LoadAsRgba32(path), 40, 2);
 
-        original.Mutate(c => c.Resize(1920, 1080));
+        using ReadWriteTexture2D<Rgba32, float4> texture = device.Get().LoadReadWriteTexture2D<Rgba32, float4>(path);
 
-        using Image<ImageSharpRgba32> cpu = original.Clone(c => c.BokehBlur(40, 2, 3));
-        using Image<ImageSharpRgba32> gpu = original.Clone(c => c.ApplyProcessor(new HlslBokehBlurProcessor(device.Get(), 40, 2)));
+        new HlslBokehBlurProcessor(40, 2).Apply(texture);
 
-        string expectedPath = Path.Combine(path, "city_bokeh_cpu.jpg");
-        string actualPath = Path.Combine(path, "city_bokeh_gpu.jpg");
-
-        cpu.Save(expectedPath);
-        gpu.Save(actualPath);
-
-        TolerantImageComparer.AssertEqual(expectedPath, actualPath, 0.000009f);
+        TolerantImageComparer.AssertEqual(expected, texture.ToImage(), 0.000009f);
     }
 
     [CombinatorialTestMethod]
@@ -46,21 +36,14 @@ public class ImageProcessingTests
     {
         _ = device.Get();
 
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
+        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets", "CityWith1920x1280Resizing.png");
 
-        using Image<ImageSharpRgba32> original = Image.Load<ImageSharpRgba32>(Path.Combine(path, "city.jpg"));
+        Image expected = BlurHelper.GaussianBlur(Image.LoadAsRgba32(path), 90);
 
-        original.Mutate(c => c.Resize(1920, 1080));
+        using ReadWriteTexture2D<Rgba32, float4> texture = device.Get().LoadReadWriteTexture2D<Rgba32, float4>(path);
 
-        using Image<ImageSharpRgba32> cpu = original.Clone(c => c.GaussianBlur(30f));
-        using Image<ImageSharpRgba32> gpu = original.Clone(c => c.ApplyProcessor(new HlslGaussianBlurProcessor(device.Get(), 90)));
+        new HlslGaussianBlurProcessor(90).Apply(texture);
 
-        string expectedPath = Path.Combine(path, "city_gaussian_cpu.jpg");
-        string actualPath = Path.Combine(path, "city_gaussian_gpu.jpg");
-
-        cpu.Save(expectedPath);
-        gpu.Save(actualPath);
-
-        TolerantImageComparer.AssertEqual(expectedPath, actualPath, 0.0000046f);
+        TolerantImageComparer.AssertEqual(expected, texture.ToImage(), 0.0000046f);
     }
 }
