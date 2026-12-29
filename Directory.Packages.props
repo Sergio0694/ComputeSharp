@@ -32,6 +32,7 @@
     <PackageVersion Include="MSTest" Version="3.8.3" />
     <PackageVersion Include="PublishAotCompressed" Version="1.0.2" />
     <PackageVersion Include="SixLabors.ImageSharp" Version="3.1.11" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="9.0.23" />
     <PackageVersion Include="TerraFX.Interop.D3D12MemoryAllocator" Version="2.0.1.5" />
     <PackageVersion Include="TerraFX.Interop.Windows" Version="10.0.26100.2" />
     <PackageVersion Include="Win2D.uwp" Version="1.28.3" />
