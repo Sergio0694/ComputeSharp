@@ -319,8 +319,8 @@ public sealed partial class HlslBokehBlurProcessor
             {
                 float4 real = float4.Zero;
                 float4 imaginary = float4.Zero;
-                int maxY = source.Height;
-                int maxX = source.Width;
+                int maxY = source.Height - 1;
+                int maxX = source.Width - 1;
                 int kernelLength = kernel.Length;
                 int radiusY = kernelLength >> 1;
 
@@ -356,8 +356,8 @@ public sealed partial class HlslBokehBlurProcessor
             /// <inheritdoc/>
             public void Execute()
             {
-                int maxY = target.Height;
-                int maxX = target.Width;
+                int maxY = target.Height - 1;
+                int maxX = target.Width - 1;
                 int kernelLength = kernel.Length;
                 int radiusX = kernelLength >> 1;
                 int offsetY = Hlsl.Clamp(ThreadIds.Y, 0, maxY);
