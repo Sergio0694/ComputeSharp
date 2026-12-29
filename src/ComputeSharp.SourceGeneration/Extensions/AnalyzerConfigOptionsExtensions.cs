@@ -19,7 +19,10 @@ internal static class AnalyzerConfigOptionsExtensions
     /// <param name="propertyName">The name of the target MSBuild property.</param>
     /// <param name="defaultValue">The default value to return if the property is not found or cannot be parsed.</param>
     /// <returns>The value of the target MSBuild property.</returns>
-    public static bool GetMSBuildBooleanPropertyValue(this AnalyzerConfigOptions options, string propertyName, bool defaultValue = false)
+    public static bool GetMSBuildBooleanPropertyValue(
+        this AnalyzerConfigOptions options,
+        string propertyName,
+        bool defaultValue = false)
     {
         if (options.TryGetMSBuildStringPropertyValue(propertyName, out string? propertyValue))
         {
@@ -39,7 +42,10 @@ internal static class AnalyzerConfigOptionsExtensions
     /// <param name="propertyName">The name of the target MSBuild property.</param>
     /// <param name="propertyValue">The resulting property value.</param>
     /// <returns>Whether the property value was retrieved.</returns>
-    public static bool TryGetMSBuildStringPropertyValue(this AnalyzerConfigOptions options, string propertyName, [NotNullWhen(true)] out string? propertyValue)
+    public static bool TryGetMSBuildStringPropertyValue(
+        this AnalyzerConfigOptions options,
+        string propertyName,
+        [NotNullWhen(true)] out string? propertyValue)
     {
         return options.TryGetValue($"build_property.{propertyName}", out propertyValue);
     }
