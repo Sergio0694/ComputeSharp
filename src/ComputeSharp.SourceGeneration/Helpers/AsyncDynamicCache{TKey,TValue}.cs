@@ -49,7 +49,11 @@ internal sealed class AsyncDynamicCache<TKey, TValue>
     /// value according to its equality comparison logic. Callers should always use the last value of
     /// <typeparamref name="TKey"/> after this method returns and discard the previous one, if different.
     /// </remarks>
-    public Task<TValue> GetOrCreateAsync(ref TKey key, GetOrCreateCallback callback, bool runOnThreadPool, CancellationToken cancellationToken)
+    public Task<TValue> GetOrCreateAsync(
+        ref TKey key,
+        GetOrCreateCallback callback,
+        bool runOnThreadPool,
+        CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -185,7 +189,11 @@ internal sealed class AsyncDynamicCache<TKey, TValue>
         /// <param name="runOnThreadPool">Whether to invoke <paramref name="callback"/> on the thread pool.</param>
         /// <param name="cancellationToken">A cancellation token for the operation.</param>
         /// <returns>The resulting operation.</returns>
-        public static Operation Start(TKey key, GetOrCreateCallback callback, bool runOnThreadPool, CancellationToken cancellationToken)
+        public static Operation Start(
+            TKey key,
+            GetOrCreateCallback callback,
+            bool runOnThreadPool,
+            CancellationToken cancellationToken)
         {
             Task<TValue> task = runOnThreadPool
                 ? Task.Run(() => callback(key, cancellationToken), cancellationToken)

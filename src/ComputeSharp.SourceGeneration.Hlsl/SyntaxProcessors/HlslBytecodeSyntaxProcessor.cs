@@ -55,7 +55,10 @@ internal static partial class HlslBytecodeSyntaxProcessor
     /// <param name="isParallelCompilationEnabled">Whether to compile the shader on the thread pool. If not, the returned task is already completed.</param>
     /// <param name="token">The <see cref="CancellationToken"/> used to cancel the operation, if needed.</param>
     /// <returns>A task producing the <see cref="HlslBytecodeInfo"/> instance for the current shader.</returns>
-    public static Task<HlslBytecodeInfo> GetInfo(ref HlslBytecodeInfoKey key, bool isParallelCompilationEnabled, CancellationToken token)
+    public static Task<HlslBytecodeInfo> GetInfo(
+        ref HlslBytecodeInfoKey key,
+        bool isParallelCompilationEnabled,
+        CancellationToken token)
     {
         static unsafe HlslBytecodeInfo GetInfo(HlslBytecodeInfoKey key, CancellationToken token)
         {

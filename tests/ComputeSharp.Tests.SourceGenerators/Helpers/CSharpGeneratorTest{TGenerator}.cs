@@ -63,7 +63,10 @@ internal static class CSharpGeneratorTest<TGenerator>
     /// <param name="source">The input source to process.</param>
     /// <param name="isParallelShaderCompilationEnabled">The value of the MSBuild property to configure parallel shader compilation.</param>
     /// <param name="diagnostics">The expected diagnostics, with the (unique) text in <paramref name="source"/> each of them should be reported on.</param>
-    public static void VerifyDiagnostics(string source, bool isParallelShaderCompilationEnabled, params (string Id, string LocationText)[] diagnostics)
+    public static void VerifyDiagnostics(
+        string source,
+        bool isParallelShaderCompilationEnabled,
+        params (string Id, string LocationText)[] diagnostics)
     {
         RunGenerator(
             source,
@@ -201,7 +204,10 @@ internal static class CSharpGeneratorTest<TGenerator>
     /// <param name="source">The input source to process.</param>
     /// <param name="cancellationDelay">The delay before canceling the first run.</param>
     /// <param name="generatedSourcesCount">The expected number of generated sources.</param>
-    public static void VerifyCancellation(string source, TimeSpan cancellationDelay, int generatedSourcesCount)
+    public static void VerifyCancellation(
+        string source,
+        TimeSpan cancellationDelay,
+        int generatedSourcesCount)
     {
         Compilation compilation = CreateCompilation(source);
 
