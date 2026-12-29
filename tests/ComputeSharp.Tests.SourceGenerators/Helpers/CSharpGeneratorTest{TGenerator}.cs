@@ -12,6 +12,7 @@ extern alias D3D12;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -19,6 +20,7 @@ using System.Threading.Tasks;
 using Basic.Reference.Assemblies;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -67,7 +69,7 @@ internal static class CSharpGeneratorTest<TGenerator>
             source,
             out _,
             out ImmutableArray<Diagnostic> actualDiagnostics,
-            features: [new("ComputeSharpEnableParallelShaderCompilation", isParallelShaderCompilationEnabled.ToString())]);
+            optionsProvider: new GlobalOptionsProvider("build_property.ComputeSharpEnableParallelShaderCompilation", isParallelShaderCompilationEnabled.ToString()));
 
         (string Id, TextSpan Span)[] expected = diagnostics.Select(item => (item.Id, new TextSpan(source.IndexOf(item.LocationText, StringComparison.Ordinal), item.LocationText.Length))).ToArray();
         (string Id, TextSpan Span)[] actual = actualDiagnostics.Select(diagnostic => (diagnostic.Id, diagnostic.Location.SourceSpan)).ToArray();
@@ -239,12 +241,8 @@ internal static class CSharpGeneratorTest<TGenerator>
     /// </summary>
     /// <param name="source">The input source to process.</param>
     /// <param name="languageVersion">The language version to use to run the test.</param>
-    /// <param name="features">The compiler features to use to run the test, if any.</param>
     /// <returns>The resulting <see cref="Compilation"/> object.</returns>
-    private static CSharpCompilation CreateCompilation(
-        string source,
-        LanguageVersion languageVersion = LanguageVersion.CSharp14,
-        KeyValuePair<string, string>[]? features = null)
+    private static CSharpCompilation CreateCompilation(string source, LanguageVersion languageVersion = LanguageVersion.CSharp14)
     {
         // Get all assembly references for the .NET TFM and ComputeSharp
         MetadataReference[] metadataReferences =
@@ -264,7 +262,7 @@ internal static class CSharpGeneratorTest<TGenerator>
         // Parse the source text
         SyntaxTree sourceTree = CSharpSyntaxTree.ParseText(
             source,
-            CSharpParseOptions.Default.WithLanguageVersion(languageVersion).WithFeatures(features ?? []));
+            CSharpParseOptions.Default.WithLanguageVersion(languageVersion));
 
         // Create the original compilation
         return CSharpCompilation.Create(
@@ -281,20 +279,64 @@ internal static class CSharpGeneratorTest<TGenerator>
     /// <param name="compilation"><inheritdoc cref="GeneratorDriver.RunGeneratorsAndUpdateCompilation" path="/param[@name='outputCompilation']/node()"/></param>
     /// <param name="diagnostics"><inheritdoc cref="GeneratorDriver.RunGeneratorsAndUpdateCompilation" path="/param[@name='diagnostics']/node()"/></param>
     /// <param name="languageVersion">The language version to use to run the test.</param>
-    /// <param name="features">The compiler features to use to run the test, if any.</param>
+    /// <param name="optionsProvider">The analyzer config options to use to run the test, if any.</param>
     private static void RunGenerator(
         string source,
         out Compilation compilation,
         out ImmutableArray<Diagnostic> diagnostics,
         LanguageVersion languageVersion = LanguageVersion.CSharp14,
-        KeyValuePair<string, string>[]? features = null)
+        AnalyzerConfigOptionsProvider? optionsProvider = null)
     {
-        Compilation originalCompilation = CreateCompilation(source, languageVersion, features);
+        Compilation originalCompilation = CreateCompilation(source, languageVersion);
 
         // Create the generator driver with the D2D shader generator
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new TGenerator()).WithUpdatedParseOptions(originalCompilation.SyntaxTrees.First().Options);
 
+        if (optionsProvider is not null)
+        {
+            driver = driver.WithUpdatedAnalyzerConfigOptions(optionsProvider);
+        }
+
         // Run all source generators on the input source code
         _ = driver.RunGeneratorsAndUpdateCompilation(originalCompilation, out compilation, out diagnostics);
+    }
+}
+
+/// <summary>
+/// An <see cref="AnalyzerConfigOptionsProvider"/> with a single global option.
+/// </summary>
+/// <param name="key">The key of the global option.</param>
+/// <param name="value">The value of the global option.</param>
+file sealed class GlobalOptionsProvider(string key, string value) : AnalyzerConfigOptionsProvider
+{
+    /// <inheritdoc/>
+    public override AnalyzerConfigOptions GlobalOptions { get; } = new Options(key, value);
+
+    /// <inheritdoc/>
+    public override AnalyzerConfigOptions GetOptions(SyntaxTree tree)
+    {
+        return GlobalOptions;
+    }
+
+    /// <inheritdoc/>
+    public override AnalyzerConfigOptions GetOptions(AdditionalText textFile)
+    {
+        return GlobalOptions;
+    }
+
+    /// <summary>
+    /// The <see cref="AnalyzerConfigOptions"/> implementation with a single option.
+    /// </summary>
+    /// <param name="key">The key of the option.</param>
+    /// <param name="value">The value of the option.</param>
+    private sealed class Options(string key, string value) : AnalyzerConfigOptions
+    {
+        /// <inheritdoc/>
+        public override bool TryGetValue(string requestedKey, [NotNullWhen(true)] out string? result)
+        {
+            result = KeyComparer.Equals(requestedKey, key) ? value : null;
+
+            return result is not null;
+        }
     }
 }

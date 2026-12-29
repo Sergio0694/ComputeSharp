@@ -8,6 +8,7 @@ using ComputeSharp.SourceGeneration.Extensions;
 using ComputeSharp.SourceGeneration.Helpers;
 using ComputeSharp.SourceGeneration.Models;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Diagnostics;
 using Windows.Win32;
 using static ComputeSharp.SourceGeneration.Diagnostics.DiagnosticDescriptors;
 #if D2D1_SOURCE_GENERATOR
@@ -28,11 +29,9 @@ namespace ComputeSharp.SourceGeneration.SyntaxProcessors;
 internal static partial class HlslBytecodeSyntaxProcessor
 {
     /// <summary>
-    /// The name of the compiler feature used to configure whether shaders are compiled in parallel. This is set by
-    /// the bundled .targets from the MSBuild property with the same name. Unlike with analyzer config options, this
-    /// can be accessed from the transform step of a generator, so no additional incremental steps are needed.
+    /// The name of the MSBuild property to configure whether shaders are compiled in parallel.
     /// </summary>
-    private const string EnableParallelShaderCompilationFeatureName = "ComputeSharpEnableParallelShaderCompilation";
+    private const string EnableParallelShaderCompilationPropertyName = "ComputeSharpEnableParallelShaderCompilation";
 
     /// <summary>
     /// The shared cache of <see cref="HlslBytecodeInfo"/> values.
@@ -42,11 +41,11 @@ internal static partial class HlslBytecodeSyntaxProcessor
     /// <summary>
     /// Gets whether shaders should be compiled in parallel (this is the default, unless explicitly disabled).
     /// </summary>
-    /// <param name="options">The <see cref="ParseOptions"/> instance for the current compilation.</param>
+    /// <param name="options">The global <see cref="AnalyzerConfigOptions"/> instance for the current compilation.</param>
     /// <returns>Whether shaders should be compiled in parallel.</returns>
-    public static bool IsParallelCompilationEnabled(ParseOptions options)
+    public static bool IsParallelCompilationEnabled(AnalyzerConfigOptions options)
     {
-        return options.GetBooleanFeatureValue(EnableParallelShaderCompilationFeatureName, defaultValue: true);
+        return options.GetMSBuildBooleanPropertyValue(EnableParallelShaderCompilationPropertyName, defaultValue: true);
     }
 
     /// <summary>

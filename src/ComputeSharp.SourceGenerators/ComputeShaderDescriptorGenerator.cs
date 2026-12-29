@@ -29,8 +29,8 @@ public sealed partial class ComputeShaderDescriptorGenerator : IIncrementalGener
     {
         // Discover all shader types and extract all the necessary info from each of them
         IncrementalValuesProvider<ShaderInfo> shaderInfo =
-            context.SyntaxProvider
-            .ForAttributeWithMetadataName(
+            context
+            .ForAttributeWithMetadataNameAndOptions(
                 "ComputeSharp.GeneratedComputeShaderDescriptorAttribute",
                 static (node, _) => node.IsTypeDeclarationWithOrPotentiallyWithBaseTypes<StructDeclarationSyntax>(),
                 static (context, token) =>
@@ -122,7 +122,7 @@ public sealed partial class ComputeShaderDescriptorGenerator : IIncrementalGener
                     HlslBytecodeInfoKey hlslInfoKey = new(hlslSource, compileOptions, isCompilationEnabled);
 
                     // Try to get the HLSL bytecode
-                    bool isParallelCompilationEnabled = HlslBytecodeSyntaxProcessor.IsParallelCompilationEnabled(context.TargetNode.SyntaxTree.Options);
+                    bool isParallelCompilationEnabled = HlslBytecodeSyntaxProcessor.IsParallelCompilationEnabled(context.GlobalOptions);
                     Task<HlslBytecodeInfo> hlslInfoTask = HlslBytecodeSyntaxProcessor.GetInfo(ref hlslInfoKey, isParallelCompilationEnabled, token);
 
                     token.ThrowIfCancellationRequested();

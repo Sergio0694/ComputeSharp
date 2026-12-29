@@ -29,8 +29,8 @@ public sealed partial class D2DPixelShaderDescriptorGenerator : IIncrementalGene
     {
         // Discover all shader types and extract all the necessary info from each of them
         IncrementalValuesProvider<D2D1ShaderInfo> shaderInfo =
-            context.SyntaxProvider
-            .ForAttributeWithMetadataName(
+            context
+            .ForAttributeWithMetadataNameAndOptions(
                 "ComputeSharp.D2D1.D2DGeneratedPixelShaderDescriptorAttribute",
                 static (node, _) => node.IsTypeDeclarationWithOrPotentiallyWithBaseTypes<StructDeclarationSyntax>(),
                 static (context, token) =>
@@ -162,7 +162,7 @@ public sealed partial class D2DPixelShaderDescriptorGenerator : IIncrementalGene
                         isCompilationEnabled);
 
                     // Get the existing compiled shader, or compile the processed HLSL code
-                    bool isParallelCompilationEnabled = HlslBytecodeSyntaxProcessor.IsParallelCompilationEnabled(context.TargetNode.SyntaxTree.Options);
+                    bool isParallelCompilationEnabled = HlslBytecodeSyntaxProcessor.IsParallelCompilationEnabled(context.GlobalOptions);
                     Task<HlslBytecodeInfo> hlslInfoTask = HlslBytecodeSyntaxProcessor.GetInfo(ref hlslInfoKey, isParallelCompilationEnabled, token);
 
                     token.ThrowIfCancellationRequested();
