@@ -80,7 +80,7 @@ internal sealed class AsyncDynamicCache<TKey, TValue>
 
                 if (operation.CanBeReused(cancellationToken))
                 {
-                    return operation.Task;
+                    return operation.ResultTask;
                 }
 
                 Operation newOperation = Operation.Start(key, callback, runOnThreadPool, cancellationToken);
@@ -89,7 +89,7 @@ internal sealed class AsyncDynamicCache<TKey, TValue>
                 // has already replaced the operation, so try again to check whether that one can be reused.
                 if (this.map.TryUpdate(entry, newOperation, operation))
                 {
-                    return newOperation.Task;
+                    return newOperation.ResultTask;
                 }
 
                 continue;
@@ -110,7 +110,7 @@ internal sealed class AsyncDynamicCache<TKey, TValue>
                 // about it at this point. We also ignore the unnecessary remover finalizer.
                 cancellationToken.ThrowIfCancellationRequested();
 
-                return operation.Task;
+                return operation.ResultTask;
             }
         }
     }
@@ -173,9 +173,9 @@ internal sealed class AsyncDynamicCache<TKey, TValue>
     /// <summary>
     /// An operation producing a value in the cache.
     /// </summary>
-    /// <param name="Task">The task producing the value.</param>
-    /// <param name="CancellationToken">The cancellation token that can cancel <paramref name="Task"/>.</param>
-    private readonly record struct Operation(Task<TValue> Task, CancellationToken CancellationToken)
+    /// <param name="ResultTask">The task producing the value.</param>
+    /// <param name="CancellationToken">The cancellation token that can cancel <paramref name="ResultTask"/>.</param>
+    private readonly record struct Operation(Task<TValue> ResultTask, CancellationToken CancellationToken)
     {
         /// <summary>
         /// Starts a new operation for a given key.
@@ -188,8 +188,8 @@ internal sealed class AsyncDynamicCache<TKey, TValue>
         public static Operation Start(TKey key, GetOrCreateCallback callback, bool runOnThreadPool, CancellationToken cancellationToken)
         {
             Task<TValue> task = runOnThreadPool
-                ? System.Threading.Tasks.Task.Run(() => callback(key, cancellationToken), cancellationToken)
-                : System.Threading.Tasks.Task.FromResult(callback(key, cancellationToken));
+                ? Task.Run(() => callback(key, cancellationToken), cancellationToken)
+                : Task.FromResult(callback(key, cancellationToken));
 
             return new(task, cancellationToken);
         }
@@ -201,7 +201,7 @@ internal sealed class AsyncDynamicCache<TKey, TValue>
         /// <returns>Whether the operation has succeeded, or is still running and can only be canceled by the caller itself.</returns>
         public bool CanBeReused(CancellationToken cancellationToken)
         {
-            return Task.IsCompletedSuccessfully || (!Task.IsCompleted && CancellationToken == cancellationToken);
+            return ResultTask.IsCompletedSuccessfully || (!ResultTask.IsCompleted && CancellationToken == cancellationToken);
         }
     }
 
