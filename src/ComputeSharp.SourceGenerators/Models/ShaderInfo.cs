@@ -19,7 +19,7 @@ namespace ComputeSharp.SourceGenerators.Models;
 /// <param name="ResourceDescriptors">The sequence of resource descriptors for the shader.</param>
 /// <param name="HlslInfoKey">The key with processed info on the shader.</param>
 /// <param name="HlslInfoTask">The task producing the value with processed info on the shader.</param>
-/// <param name="DiagnostcsTask">The task producing the discovered diagnostics, if any.</param>
+/// <param name="DiagnosticsTask">The task producing the discovered diagnostics, if any.</param>
 internal sealed record ShaderInfo(
     HierarchyInfo Hierarchy,
     int ThreadsX,
@@ -33,15 +33,23 @@ internal sealed record ShaderInfo(
     EquatableArray<ResourceDescriptor> ResourceDescriptors,
     HlslBytecodeInfoKey HlslInfoKey,
     Task<HlslBytecodeInfo> HlslInfoTask,
-    Task<EquatableArray<DiagnosticInfo>>? DiagnostcsTask) : IConstantBufferInfo
+    Task<EquatableArray<DiagnosticInfo>>? DiagnosticsTask) : IConstantBufferInfo
 {
     /// <summary>
-    /// Gets the value with processed info on the shader (this blocks if the shader is still being compiled).
+    /// Gets the value with processed info on the shader, blocking until the shader has been compiled, if needed.
     /// </summary>
-    public HlslBytecodeInfo HlslInfo => HlslInfoTask.GetAwaiter().GetResult();
+    /// <returns>The value with processed info on the shader.</returns>
+    public HlslBytecodeInfo GetHlslInfo()
+    {
+        return HlslInfoTask.GetAwaiter().GetResult();
+    }
 
     /// <summary>
-    /// Gets the discovered diagnostics, if any (this blocks if the shader is still being compiled).
+    /// Gets the discovered diagnostics, blocking until the shader has been compiled, if needed.
     /// </summary>
-    public EquatableArray<DiagnosticInfo> Diagnostcs => DiagnostcsTask?.GetAwaiter().GetResult() ?? default;
+    /// <returns>The discovered diagnostics, if any.</returns>
+    public EquatableArray<DiagnosticInfo> GetDiagnostics()
+    {
+        return DiagnosticsTask?.GetAwaiter().GetResult() ?? default;
+    }
 }

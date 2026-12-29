@@ -150,7 +150,7 @@ public sealed partial class ComputeShaderDescriptorGenerator : IIncrementalGener
                         ResourceDescriptors: resourceDescriptors,
                         HlslInfoKey: hlslInfoKey,
                         HlslInfoTask: hlslInfoTask,
-                        DiagnostcsTask: diagnosticsTask);
+                        DiagnosticsTask: diagnosticsTask);
                 })
             .WithTrackingName(WellKnownTrackingNames.Execute)
             .Where(static item => item is not null)!;
@@ -158,14 +158,14 @@ public sealed partial class ComputeShaderDescriptorGenerator : IIncrementalGener
         // Split the diagnostics, and drop them from the output provider (see more notes in the D2D1 generator)
         IncrementalValuesProvider<EquatableArray<DiagnosticInfo>> diagnosticInfo =
             shaderInfo
-            .Select(static (item, _) => item.Diagnostcs)
+            .Select(static (item, _) => item.GetDiagnostics())
             .WithTrackingName(WellKnownTrackingNames.Diagnostics)
             .Where(static item => !item.IsEmpty);
 
         // Gather the models to produce sources for
         IncrementalValuesProvider<ShaderInfo> outputInfo =
             shaderInfo
-            .Select(static (item, _) => item with { DiagnostcsTask = null })
+            .Select(static (item, _) => item with { DiagnosticsTask = null })
             .WithTrackingName(WellKnownTrackingNames.Output);
 
         // Output the diagnostics, if any

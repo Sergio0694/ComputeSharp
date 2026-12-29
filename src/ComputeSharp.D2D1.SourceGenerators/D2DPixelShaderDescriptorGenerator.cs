@@ -194,7 +194,7 @@ public sealed partial class D2DPixelShaderDescriptorGenerator : IIncrementalGene
                         PixelOptions: pixelOptions,
                         HlslInfoKey: hlslInfoKey,
                         HlslInfoTask: hlslInfoTask,
-                        DiagnostcsTask: diagnosticsTask);
+                        DiagnosticsTask: diagnosticsTask);
                 })
             .WithTrackingName(WellKnownTrackingNames.Execute)
             .Where(static item => item is not null)!;
@@ -203,14 +203,14 @@ public sealed partial class D2DPixelShaderDescriptorGenerator : IIncrementalGene
         // First, select an incremental provider with just the diagnostics, which will trigger every time any of them changes.
         IncrementalValuesProvider<EquatableArray<DiagnosticInfo>> diagnosticInfo =
             shaderInfo
-            .Select(static (item, _) => item.Diagnostcs)
+            .Select(static (item, _) => item.GetDiagnostics())
             .WithTrackingName(WellKnownTrackingNames.Diagnostics)
             .Where(static item => !item.IsEmpty);
 
         // Next, select one with just the shader info (and no diagnostics), so that changes there don't trigger generation unnecessarily
         IncrementalValuesProvider<D2D1ShaderInfo> outputInfo =
             shaderInfo
-            .Select(static (item, _) => item with { DiagnostcsTask = null })
+            .Select(static (item, _) => item with { DiagnosticsTask = null })
             .WithTrackingName(WellKnownTrackingNames.Output);
 
         // Output the diagnostics, if any
