@@ -111,6 +111,7 @@ internal static class CSharpGeneratorTest<TGenerator>
     /// <param name="outputReason">The reason for the <c>"Output"</c> step.</param>
     /// <param name="diagnosticsSourceReason">The reason for the output step for the diagnostics.</param>
     /// <param name="sourceReason">The reason for the final output source.</param>
+    /// <param name="addedSource">The source for a separate file to add for the second run, if any.</param>
     /// <param name="languageVersion">The language version to use to run the test.</param>
     public static void VerifyIncrementalSteps(
         string source,
@@ -120,6 +121,7 @@ internal static class CSharpGeneratorTest<TGenerator>
         IncrementalStepRunReason outputReason,
         IncrementalStepRunReason? diagnosticsSourceReason,
         IncrementalStepRunReason sourceReason,
+        string? addedSource = null,
         LanguageVersion languageVersion = LanguageVersion.CSharp14)
     {
         Compilation compilation = CreateCompilation(source, languageVersion);
@@ -131,10 +133,20 @@ internal static class CSharpGeneratorTest<TGenerator>
         // Run the generator on the initial sources
         driver = driver.RunGenerators(compilation);
 
-        // Update the compilation by replacing the source
-        compilation = compilation.ReplaceSyntaxTree(
-            compilation.SyntaxTrees.First(),
-            CSharpSyntaxTree.ParseText(updatedSource, CSharpParseOptions.Default.WithLanguageVersion(languageVersion)));
+        // Update the compilation by replacing the source (if it's the same, the original syntax tree is preserved)
+        if (updatedSource != source)
+        {
+            compilation = compilation.ReplaceSyntaxTree(
+                compilation.SyntaxTrees.First(),
+                CSharpSyntaxTree.ParseText(updatedSource, CSharpParseOptions.Default.WithLanguageVersion(languageVersion)));
+        }
+
+        // Also add the separate source, if requested
+        if (addedSource is not null)
+        {
+            compilation = compilation.AddSyntaxTrees(
+                CSharpSyntaxTree.ParseText(addedSource, CSharpParseOptions.Default.WithLanguageVersion(languageVersion)));
+        }
 
         // Run the generators again on the updated source
         driver = driver.RunGenerators(compilation);

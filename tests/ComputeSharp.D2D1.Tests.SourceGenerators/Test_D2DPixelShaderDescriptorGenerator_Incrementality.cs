@@ -243,4 +243,84 @@ public class Test_D2DPixelShaderDescriptorGenerator_Incrementality
             diagnosticsSourceReason: IncrementalStepRunReason.New,
             sourceReason: IncrementalStepRunReason.Cached);
     }
+
+    [TestMethod]
+    public void AddedComment_WithDiagnostics_OnlyModifiesDiagnostics()
+    {
+        const string source = """
+            using ComputeSharp;
+            using ComputeSharp.D2D1;
+            using float4 = global::ComputeSharp.Float4;
+
+            [D2DInputCount(0)]
+            [D2DShaderProfile(D2D1ShaderProfile.PixelShader50)]
+            [D2DGeneratedPixelShaderDescriptor]
+            internal readonly partial struct MyShader(float time) : ID2D1PixelShader
+            {
+                public float4 Execute()
+                {
+                    return (float)(time * 2.0);
+                }
+            }
+            """;
+
+        const string updatedSource = """
+            using ComputeSharp;
+            using ComputeSharp.D2D1;
+            using float4 = global::ComputeSharp.Float4;
+
+            [D2DInputCount(0)]
+            [D2DShaderProfile(D2D1ShaderProfile.PixelShader50)]
+            [D2DGeneratedPixelShaderDescriptor]
+            internal readonly partial struct MyShader(float time) : ID2D1PixelShader
+            {
+                public float4 Execute()
+                {
+                    // Some dummy comment
+                    return (float)(time * 2.0);
+                }
+            }
+            """;
+
+        // The diagnostics have to be updated, as their locations are in the new syntax tree
+        CSharpGeneratorTest<D2DPixelShaderDescriptorGenerator>.VerifyIncrementalSteps(
+            source,
+            updatedSource,
+            executeReason: IncrementalStepRunReason.Modified,
+            diagnosticsReason: IncrementalStepRunReason.Modified,
+            outputReason: IncrementalStepRunReason.Unchanged,
+            diagnosticsSourceReason: IncrementalStepRunReason.Modified,
+            sourceReason: IncrementalStepRunReason.Cached);
+    }
+
+    [TestMethod]
+    public void AddedUnrelatedFile_WithDiagnostics_DoesNotModifyDiagnosticsOrOutput()
+    {
+        const string source = """
+            using ComputeSharp;
+            using ComputeSharp.D2D1;
+            using float4 = global::ComputeSharp.Float4;
+
+            [D2DInputCount(0)]
+            [D2DShaderProfile(D2D1ShaderProfile.PixelShader50)]
+            [D2DGeneratedPixelShaderDescriptor]
+            internal readonly partial struct MyShader(float time) : ID2D1PixelShader
+            {
+                public float4 Execute()
+                {
+                    return (float)(time * 2.0);
+                }
+            }
+            """;
+
+        CSharpGeneratorTest<D2DPixelShaderDescriptorGenerator>.VerifyIncrementalSteps(
+            source,
+            source,
+            executeReason: IncrementalStepRunReason.Modified,
+            diagnosticsReason: IncrementalStepRunReason.Unchanged,
+            outputReason: IncrementalStepRunReason.Unchanged,
+            diagnosticsSourceReason: IncrementalStepRunReason.Cached,
+            sourceReason: IncrementalStepRunReason.Cached,
+            addedSource: "internal class Unrelated;");
+    }
 }
