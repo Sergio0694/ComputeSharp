@@ -133,12 +133,13 @@ public class Test_D2DPixelShaderSourceGenerator_Incrementality
             }
             """";
 
+        // See notes in the tests for the descriptor generator on why the model is modified here
         CSharpGeneratorTest<D2DPixelShaderSourceGenerator>.VerifyIncrementalSteps(
             source,
             updatedSource,
-            executeReason: IncrementalStepRunReason.Unchanged,
+            executeReason: IncrementalStepRunReason.Modified,
             diagnosticsReason: null,
-            outputReason: IncrementalStepRunReason.Cached,
+            outputReason: IncrementalStepRunReason.Unchanged,
             diagnosticsSourceReason: null,
             sourceReason: IncrementalStepRunReason.Cached);
     }
