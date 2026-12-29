@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using ComputeSharp.D2D1.SourceGenerators;
 using ComputeSharp.Tests.SourceGenerators.Helpers;
 using Microsoft.CodeAnalysis;
@@ -52,6 +54,46 @@ public class Test_D2DPixelShaderDescriptorGenerator_Incrementality
             outputReason: IncrementalStepRunReason.Modified,
             diagnosticsSourceReason: null,
             sourceReason: IncrementalStepRunReason.Modified);
+    }
+
+    [TestMethod]
+    [DataRow(1)]
+    [DataRow(20)]
+    [DataRow(50)]
+    [DataRow(100)]
+    [DataRow(200)]
+    public void CanceledRun_DoesNotAffectOtherRuns(int cancellationDelay)
+    {
+        const int numberOfShaders = 64;
+
+        // The delay is also used in the shaders, so that each test case doesn't reuse shaders compiled by other ones
+        string source = $$"""
+            using ComputeSharp;
+            using ComputeSharp.D2D1;
+            using float4 = global::ComputeSharp.Float4;
+
+            {{string.Join("\n", Enumerable.Range(0, numberOfShaders).Select(i => $$"""
+                [D2DInputCount(0)]
+                [D2DShaderProfile(D2D1ShaderProfile.PixelShader50)]
+                [D2DGeneratedPixelShaderDescriptor]
+                internal readonly partial struct MyShader{{i}}(float value) : ID2D1PixelShader
+                {
+                    public float4 Execute()
+                    {
+                        float result = value + {{cancellationDelay}};
+
+                        for (int i = 0; i < 64; i++)
+                        {
+                            result = Hlsl.Sin((result * {{i}}) + i);
+                        }
+
+                        return result;
+                    }
+                }
+                """))}}
+            """;
+
+        CSharpGeneratorTest<D2DPixelShaderDescriptorGenerator>.VerifyCancellation(source, TimeSpan.FromMilliseconds(cancellationDelay), numberOfShaders);
     }
 
     [TestMethod]

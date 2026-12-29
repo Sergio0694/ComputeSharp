@@ -14,7 +14,8 @@ namespace ComputeSharp.SourceGeneration.Helpers;
 /// </summary>
 /// <typeparam name="TKey">The type of keys to use for the cache.</typeparam>
 /// <typeparam name="TValue">The type of values to store in the cache.</typeparam>
-internal sealed class DynamicCache<TKey, TValue>
+/// <param name="canReuseValue">The callback to check whether an existing value can be reused. If not, it will be replaced.</param>
+internal sealed class DynamicCache<TKey, TValue>(DynamicCache<TKey, TValue>.CanReuseValueCallback canReuseValue)
     where TKey : class
 {
     /// <summary>
@@ -69,7 +70,21 @@ internal sealed class DynamicCache<TKey, TValue>
                 // This guarantees that it will remain alive, so the entry will not die.
                 key = entry.GetLastMatchedValue();
 
-                return value;
+                if (canReuseValue(value, cancellationToken))
+                {
+                    return value;
+                }
+
+                TValue newValue = callback(key, cancellationToken);
+
+                // Replace the value, while keeping the existing key in the cache. If this fails, another
+                // thread has already replaced the value, so try again to check whether that can be reused.
+                if (this.map.TryUpdate(entry, newValue, value))
+                {
+                    return newValue;
+                }
+
+                continue;
             }
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -144,6 +159,14 @@ internal sealed class DynamicCache<TKey, TValue>
     /// <param name="cancellationToken">A cancellation token for the operation of creating a new value.</param>
     /// <returns></returns>
     public delegate TValue GetOrCreateCallback(TKey key, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A callback to check whether an existing value can be reused.
+    /// </summary>
+    /// <param name="value">The existing <typeparamref name="TValue"/> instance.</param>
+    /// <param name="cancellationToken">The cancellation token for the operation trying to reuse the value.</param>
+    /// <returns>Whether <paramref name="value"/> can be reused.</returns>
+    public delegate bool CanReuseValueCallback(TValue value, CancellationToken cancellationToken);
 
     /// <summary>
     /// An entry to use in <see cref="DynamicCache{TKey, TValue}"/>.

@@ -36,9 +36,15 @@ internal static partial class HlslBytecodeSyntaxProcessor
     private const string EnableParallelShaderCompilationFeatureName = "ComputeSharpEnableParallelShaderCompilation";
 
     /// <summary>
-    /// The shared cache of (possibly still running) operations producing <see cref="HlslBytecodeInfo"/> values.
+    /// The shared cache of (possibly still running) operations producing <see cref="HlslBytecodeInfo"/> values,
+    /// along with the tokens that can cancel them.
     /// </summary>
-    private static readonly DynamicCache<HlslBytecodeInfoKey, Task<HlslBytecodeInfo>> HlslBytecodeCache = new();
+    /// <remarks>
+    /// Operations that are still running are only reused within the same generator run (ie. if the token is the same).
+    /// Other runs can't rely on them, as they might be canceled at any time. This also discards all canceled operations.
+    /// </remarks>
+    private static readonly DynamicCache<HlslBytecodeInfoKey, (Task<HlslBytecodeInfo> Task, CancellationToken Token)> HlslBytecodeCache = new(
+        static (value, token) => value.Task.IsCompletedSuccessfully || (!value.Task.IsCompleted && value.Token == token));
 
     /// <summary>
     /// Gets whether shaders should be compiled in parallel (this is the default, unless explicitly disabled).
@@ -107,11 +113,10 @@ internal static partial class HlslBytecodeSyntaxProcessor
         // already with the same parameters. After this call, callers must use the updated key value.
         if (!isParallelCompilationEnabled)
         {
-            return HlslBytecodeCache.GetOrCreate(ref key, static (key, token) => Task.FromResult(GetInfo(key, token)), token);
+            return HlslBytecodeCache.GetOrCreate(ref key, static (key, token) => (Task.FromResult(GetInfo(key, token)), token), token).Task;
         }
 
-        // Tasks are shared through the cache, so they must not be canceled along with the current generator run
-        return HlslBytecodeCache.GetOrCreate(ref key, static (key, _) => Task.Run(() => GetInfo(key, CancellationToken.None)), token);
+        return HlslBytecodeCache.GetOrCreate(ref key, static (key, token) => (Task.Run(() => GetInfo(key, token), token), token), token).Task;
     }
 
     /// <summary>

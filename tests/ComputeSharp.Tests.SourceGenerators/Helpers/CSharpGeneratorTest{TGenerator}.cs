@@ -14,6 +14,8 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Basic.Reference.Assemblies;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis;
@@ -189,6 +191,47 @@ internal static class CSharpGeneratorTest<TGenerator>
         {
             Assert.IsFalse(result.TrackedSteps.ContainsKey("Diagnostics"));
         }
+    }
+
+    /// <summary>
+    /// Verifies that canceling a run doesn't affect other ones on the same source, either concurrent or following.
+    /// </summary>
+    /// <param name="source">The input source to process.</param>
+    /// <param name="cancellationDelay">The delay before canceling the first run.</param>
+    /// <param name="generatedSourcesCount">The expected number of generated sources.</param>
+    public static void VerifyCancellation(string source, TimeSpan cancellationDelay, int generatedSourcesCount)
+    {
+        Compilation compilation = CreateCompilation(source);
+
+        void Run(CancellationToken token)
+        {
+            GeneratorDriver driver = CSharpGeneratorDriver.Create(new TGenerator()).WithUpdatedParseOptions(compilation.SyntaxTrees.First().Options);
+            GeneratorRunResult result = driver.RunGenerators(compilation, token).GetRunResult().Results.Single();
+
+            Assert.IsNull(result.Exception);
+            Assert.AreEqual(0, result.Diagnostics.Length);
+            Assert.AreEqual(generatedSourcesCount, result.GeneratedSources.Length);
+        }
+
+        using CancellationTokenSource cancellationTokenSource = new();
+
+        Task canceledRun = Task.Run(() => Run(cancellationTokenSource.Token));
+        Task concurrentRun = Task.Run(() => Run(CancellationToken.None));
+
+        cancellationTokenSource.CancelAfter(cancellationDelay);
+
+        // The first run might also just complete, if it's fast enough
+        try
+        {
+            canceledRun.GetAwaiter().GetResult();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+
+        concurrentRun.GetAwaiter().GetResult();
+
+        Run(CancellationToken.None);
     }
 
     /// <summary>
