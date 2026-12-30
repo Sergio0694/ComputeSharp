@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Microsoft.CodeAnalysis;
 
 namespace ComputeSharp.SourceGeneration.Helpers;
@@ -32,13 +33,8 @@ internal sealed class SemanticModelProvider(SemanticModel baseSemanticModel)
 
         this.additionalSemanticModels ??= [];
 
-        if (!this.additionalSemanticModels.TryGetValue(syntaxNode.SyntaxTree, out SemanticModel? semanticModel))
-        {
-            semanticModel = baseSemanticModel.Compilation.GetSemanticModel(syntaxNode.SyntaxTree);
+        ref SemanticModel? semanticModel = ref CollectionsMarshal.GetValueRefOrAddDefault(this.additionalSemanticModels, syntaxNode.SyntaxTree, out _);
 
-            this.additionalSemanticModels.Add(syntaxNode.SyntaxTree, semanticModel);
-        }
-
-        return semanticModel;
+        return semanticModel ??= baseSemanticModel.Compilation.GetSemanticModel(syntaxNode.SyntaxTree);
     }
 }
