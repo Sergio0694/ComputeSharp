@@ -12,6 +12,11 @@ name: .NET
 # added to the two root jobs below instead. If canceled, the whole workflow will stop.
 on: [push, pull_request]
 
+# Restrict the GITHUB_TOKEN to read-only access by default.
+# Jobs needing anything else declare their own permissions.
+permissions:
+  contents: read
+
 env:
   EXCLUDE_RUN_ID_FROM_PACKAGE: false
   EXCLUDE_SUFFIX_FROM_VERSION: false
@@ -412,6 +417,8 @@ jobs:
     needs: [run-tests, run-tests-d3d12ma, run-tests-win2d, run-samples, run-samples-aot, verify-packages]
     runs-on: windows-2025
     if: ${{github.event_name == 'push'}}
+    permissions:
+      packages: write
     steps:
     - uses: actions/download-artifact@v4
       with:
@@ -426,6 +433,7 @@ jobs:
     needs: [run-tests, run-tests-d3d12ma, run-tests-win2d, run-samples, run-samples-aot, verify-packages]
     runs-on: windows-2025
     if: ${{github.event_name == 'push'}}
+    permissions: {}
     steps:
     - uses: actions/download-artifact@v4
       with:
