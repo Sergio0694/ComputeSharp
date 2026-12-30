@@ -58,7 +58,7 @@ partial class D2DPixelShaderDescriptorGenerator
 
             // If there is no bytecode, just return a default expression.
             // Otherwise, return the memory manager backed memory instance.
-            if (info.HlslInfo is not HlslBytecodeInfo.Success)
+            if (info.GetHlslInfo() is not HlslBytecodeInfo.Success)
             {
                 writer.WriteLine("default;");
             }
@@ -80,7 +80,7 @@ partial class D2DPixelShaderDescriptorGenerator
             ImmutableHashSetBuilder<string> usingDirectives)
         {
             // If there is no bytecode, no memory manager is needed
-            if (info.HlslInfo is not HlslBytecodeInfo.Success)
+            if (info.GetHlslInfo() is not HlslBytecodeInfo.Success)
             {
                 return;
             }
@@ -113,7 +113,7 @@ partial class D2DPixelShaderDescriptorGenerator
                     writer.WriteLine("/// <summary>The RVA data with the HLSL bytecode.</summary>");
                     writer.Write("private static ReadOnlySpan<byte> Data => [");
 
-                    SyntaxFormattingHelper.WriteByteArrayInitializationExpressions(((HlslBytecodeInfo.Success)info.HlslInfo).Bytecode.AsSpan(), writer);
+                    SyntaxFormattingHelper.WriteByteArrayInitializationExpressions(((HlslBytecodeInfo.Success)info.GetHlslInfo()).Bytecode.AsSpan(), writer);
 
                     writer.WriteLine("];");
                     writer.WriteLine();

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Threading.Tasks;
 using ComputeSharp.D2D1.SourceGenerators.Models;
 using ComputeSharp.SourceGeneration.Extensions;
 using ComputeSharp.SourceGeneration.Helpers;
@@ -95,6 +96,17 @@ partial class D2DPixelShaderSourceGenerator
         }
 
         /// <summary>
+        /// Gets any diagnostics for the compilation of a shader, once that has completed.
+        /// </summary>
+        /// <param name="methodSymbol">The input <see cref="IMethodSymbol"/> instance to process.</param>
+        /// <param name="infoTask">The task producing the <see cref="HlslBytecodeInfo"/> instance for the shader.</param>
+        /// <returns>A task producing the collection of produced <see cref="DiagnosticInfo"/> instances.</returns>
+        public static async Task<EquatableArray<DiagnosticInfo>> GetDiagnosticsAsync(IMethodSymbol methodSymbol, Task<HlslBytecodeInfo> infoTask)
+        {
+            return GetInfoDiagnostics(methodSymbol, await infoTask.ConfigureAwait(false));
+        }
+
+        /// <summary>
         /// Gets any diagnostics from a processed <see cref="HlslBytecodeInfo"/> instance.
         /// </summary>
         /// <param name="methodSymbol">The input <see cref="IMethodSymbol"/> instance to process.</param>
@@ -162,7 +174,7 @@ partial class D2DPixelShaderSourceGenerator
             // Write the bytecode expression
             using (writer.WriteBlock())
             {
-                if (info.HlslInfo is HlslBytecodeInfo.Success success)
+                if (info.GetHlslInfo() is HlslBytecodeInfo.Success success)
                 {
                     writer.Write("return [");
 

@@ -23,7 +23,7 @@ partial class ComputeShaderDescriptorGenerator
             writer.Write($"static global::System.ReadOnlyMemory<byte> global::ComputeSharp.Descriptors.IComputeShaderDescriptor<{info.Hierarchy.Hierarchy[0].QualifiedName}>.HlslBytecode => ");
 
             // Just like with the D2D1 generator, only return the MemoryManager<T> if we do have HLSL bytecode
-            if (info.HlslInfo is not HlslBytecodeInfo.Success)
+            if (info.GetHlslInfo() is not HlslBytecodeInfo.Success)
             {
                 writer.WriteLine("default;");
             }
@@ -45,7 +45,7 @@ partial class ComputeShaderDescriptorGenerator
             ImmutableHashSetBuilder<string> usingDirectives)
         {
             // If there is no bytecode, no memory manager is needed
-            if (info.HlslInfo is not HlslBytecodeInfo.Success)
+            if (info.GetHlslInfo() is not HlslBytecodeInfo.Success)
             {
                 return;
             }
@@ -78,7 +78,7 @@ partial class ComputeShaderDescriptorGenerator
                     writer.WriteLine("/// <summary>The RVA data with the HLSL bytecode.</summary>");
                     writer.Write("private static ReadOnlySpan<byte> Data => [");
 
-                    SyntaxFormattingHelper.WriteByteArrayInitializationExpressions(((HlslBytecodeInfo.Success)info.HlslInfo).Bytecode.AsSpan(), writer);
+                    SyntaxFormattingHelper.WriteByteArrayInitializationExpressions(((HlslBytecodeInfo.Success)info.GetHlslInfo()).Bytecode.AsSpan(), writer);
 
                     writer.WriteLine("];");
                     writer.WriteLine();

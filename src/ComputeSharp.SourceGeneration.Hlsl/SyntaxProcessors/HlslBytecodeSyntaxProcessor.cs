@@ -3,10 +3,12 @@ using System.Collections.Immutable;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Threading;
+using System.Threading.Tasks;
 using ComputeSharp.SourceGeneration.Extensions;
 using ComputeSharp.SourceGeneration.Helpers;
 using ComputeSharp.SourceGeneration.Models;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Diagnostics;
 using Windows.Win32;
 using static ComputeSharp.SourceGeneration.Diagnostics.DiagnosticDescriptors;
 #if D2D1_SOURCE_GENERATOR
@@ -27,17 +29,36 @@ namespace ComputeSharp.SourceGeneration.SyntaxProcessors;
 internal static partial class HlslBytecodeSyntaxProcessor
 {
     /// <summary>
-    /// The shared cache of <see cref="HlslBytecodeInfo"/> values.
+    /// The name of the MSBuild property to configure whether shaders are compiled in parallel.
     /// </summary>
-    private static readonly DynamicCache<HlslBytecodeInfoKey, HlslBytecodeInfo> HlslBytecodeCache = new();
+    private const string EnableParallelShaderCompilationPropertyName = "ComputeSharpEnableParallelShaderCompilation";
 
     /// <summary>
-    /// Gets the <see cref="HlslBytecodeInfo"/> instance for the input shader info.
+    /// The shared cache of <see cref="HlslBytecodeInfo"/> values.
+    /// </summary>
+    private static readonly AsyncDynamicCache<HlslBytecodeInfoKey, HlslBytecodeInfo> HlslBytecodeCache = new();
+
+    /// <summary>
+    /// Gets whether shaders should be compiled in parallel.
+    /// </summary>
+    /// <param name="options">The global <see cref="AnalyzerConfigOptions"/> instance for the current compilation.</param>
+    /// <returns>Whether shaders should be compiled in parallel.</returns>
+    public static bool IsParallelCompilationEnabled(AnalyzerConfigOptions options)
+    {
+        return options.GetMSBuildBooleanPropertyValue(EnableParallelShaderCompilationPropertyName);
+    }
+
+    /// <summary>
+    /// Gets a task producing the <see cref="HlslBytecodeInfo"/> instance for the input shader info.
     /// </summary>
     /// <param name="key">The <see cref="HlslBytecodeInfoKey"/> instance for the shader to compile.</param>
+    /// <param name="isParallelCompilationEnabled">Whether to compile the shader on the thread pool. If not, the returned task is already completed.</param>
     /// <param name="token">The <see cref="CancellationToken"/> used to cancel the operation, if needed.</param>
-    /// <returns>The <see cref="HlslBytecodeInfo"/> instance for the current shader.</returns>
-    public static HlslBytecodeInfo GetInfo(ref HlslBytecodeInfoKey key, CancellationToken token)
+    /// <returns>A task producing the <see cref="HlslBytecodeInfo"/> instance for the current shader.</returns>
+    public static Task<HlslBytecodeInfo> GetInfo(
+        ref HlslBytecodeInfoKey key,
+        bool isParallelCompilationEnabled,
+        CancellationToken token)
     {
         static unsafe HlslBytecodeInfo GetInfo(HlslBytecodeInfoKey key, CancellationToken token)
         {
@@ -85,7 +106,31 @@ internal static partial class HlslBytecodeSyntaxProcessor
         // Get or create the HLSL bytecode compilation result for the input key. The dynamic cache
         // will take care of retrieving an existing cached value if the same shader has been compiled
         // already with the same parameters. After this call, callers must use the updated key value.
-        return HlslBytecodeCache.GetOrCreate(ref key, GetInfo, token);
+        return HlslBytecodeCache.GetOrCreateAsync(ref key, GetInfo, runOnThreadPool: isParallelCompilationEnabled, token);
+    }
+
+    /// <summary>
+    /// Gets all diagnostics for a shader, including the ones for its compilation (once that has completed).
+    /// </summary>
+    /// <param name="structDeclarationSymbol">The input <see cref="INamedTypeSymbol"/> instance to process.</param>
+    /// <param name="infoTask">The task producing the <see cref="HlslBytecodeInfo"/> instance for the shader.</param>
+    /// <param name="shaderDiagnostics">The diagnostics that were already produced for the shader.</param>
+    /// <returns>A task producing all diagnostics for the shader.</returns>
+    public static async Task<EquatableArray<DiagnosticInfo>> GetDiagnosticsAsync(
+        INamedTypeSymbol structDeclarationSymbol,
+        Task<HlslBytecodeInfo> infoTask,
+        ImmutableArray<DiagnosticInfo> shaderDiagnostics)
+    {
+        HlslBytecodeInfo info = await infoTask.ConfigureAwait(false);
+
+        using ImmutableArrayBuilder<DiagnosticInfo> diagnostics = new();
+
+        diagnostics.AddRange(shaderDiagnostics.AsSpan());
+
+        GetInfoDiagnostics(structDeclarationSymbol, info, diagnostics);
+        GetDoublePrecisionSupportDiagnostics(structDeclarationSymbol, info, diagnostics);
+
+        return diagnostics.ToImmutable();
     }
 
     /// <summary>

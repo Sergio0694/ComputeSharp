@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading.Tasks;
 using ComputeSharp.D2D1.SourceGenerators.Models;
 using ComputeSharp.SourceGeneration.Constants;
 using ComputeSharp.SourceGeneration.Extensions;
@@ -28,8 +29,8 @@ public sealed partial class D2DPixelShaderDescriptorGenerator : IIncrementalGene
     {
         // Discover all shader types and extract all the necessary info from each of them
         IncrementalValuesProvider<D2D1ShaderInfo> shaderInfo =
-            context.SyntaxProvider
-            .ForAttributeWithMetadataName(
+            context
+            .ForAttributeWithMetadataNameAndOptions(
                 "ComputeSharp.D2D1.D2DGeneratedPixelShaderDescriptorAttribute",
                 static (node, _) => node.IsTypeDeclarationWithOrPotentiallyWithBaseTypes<StructDeclarationSyntax>(),
                 static (context, token) =>
@@ -161,13 +162,13 @@ public sealed partial class D2DPixelShaderDescriptorGenerator : IIncrementalGene
                         isCompilationEnabled);
 
                     // Get the existing compiled shader, or compile the processed HLSL code
-                    HlslBytecodeInfo hlslInfo = HlslBytecodeSyntaxProcessor.GetInfo(ref hlslInfoKey, token);
+                    bool isParallelCompilationEnabled = HlslBytecodeSyntaxProcessor.IsParallelCompilationEnabled(context.GlobalOptions);
+                    Task<HlslBytecodeInfo> hlslInfoTask = HlslBytecodeSyntaxProcessor.GetInfo(ref hlslInfoKey, isParallelCompilationEnabled, token);
 
                     token.ThrowIfCancellationRequested();
 
-                    // Append any diagnostic for the shader compilation
-                    HlslBytecodeSyntaxProcessor.GetInfoDiagnostics(typeSymbol, hlslInfo, diagnostics);
-                    HlslBytecodeSyntaxProcessor.GetDoublePrecisionSupportDiagnostics(typeSymbol, hlslInfo, diagnostics);
+                    // Append any diagnostic for the shader compilation (without waiting for it to complete here)
+                    Task<EquatableArray<DiagnosticInfo>> diagnosticsTask = HlslBytecodeSyntaxProcessor.GetDiagnosticsAsync(typeSymbol, hlslInfoTask, diagnostics.ToImmutable());
 
                     token.ThrowIfCancellationRequested();
 
@@ -192,8 +193,8 @@ public sealed partial class D2DPixelShaderDescriptorGenerator : IIncrementalGene
                         ChannelDepth: channelDepth,
                         PixelOptions: pixelOptions,
                         HlslInfoKey: hlslInfoKey,
-                        HlslInfo: hlslInfo,
-                        Diagnostcs: diagnostics.ToImmutable());
+                        HlslInfoTask: hlslInfoTask,
+                        DiagnosticsTask: diagnosticsTask);
                 })
             .WithTrackingName(WellKnownTrackingNames.Execute)
             .Where(static item => item is not null)!;
@@ -202,14 +203,14 @@ public sealed partial class D2DPixelShaderDescriptorGenerator : IIncrementalGene
         // First, select an incremental provider with just the diagnostics, which will trigger every time any of them changes.
         IncrementalValuesProvider<EquatableArray<DiagnosticInfo>> diagnosticInfo =
             shaderInfo
-            .Select(static (item, _) => item.Diagnostcs)
+            .Select(static (item, _) => item.GetDiagnostics())
             .WithTrackingName(WellKnownTrackingNames.Diagnostics)
             .Where(static item => !item.IsEmpty);
 
         // Next, select one with just the shader info (and no diagnostics), so that changes there don't trigger generation unnecessarily
         IncrementalValuesProvider<D2D1ShaderInfo> outputInfo =
             shaderInfo
-            .Select(static (item, _) => item with { Diagnostcs = default })
+            .Select(static (item, _) => item with { DiagnosticsTask = null })
             .WithTrackingName(WellKnownTrackingNames.Output);
 
         // Output the diagnostics, if any

@@ -1551,4 +1551,64 @@ public class Test_ComputeShaderDescriptorGenerator_Diagnostics
 
         CSharpGeneratorTest<ComputeShaderDescriptorGenerator>.VerifyDiagnostics(source, "CMPS0065");
     }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void ShaderCompilationDiagnostics_HaveCorrectLocations(bool isParallelShaderCompilationEnabled)
+    {
+        // Use a different HLSL source in each case, so that the results are not already in the cache
+        string value = isParallelShaderCompilationEnabled ? "2" : "3";
+        string source = $$"""
+            using ComputeSharp;
+
+            namespace MyNamespace;
+
+            internal static class Helpers
+            {
+                public static int Recurse(int x)
+                {
+                    return x <= {{value}} ? x : Recurse(x - 1);
+                }
+            }
+
+            [ThreadGroupSize(DefaultThreadGroupSizes.X)]
+            [GeneratedComputeShaderDescriptor]
+            internal readonly partial struct FailingShader(ReadWriteBuffer<int> buffer, int value) : IComputeShader
+            {
+                public void Execute()
+                {
+                    buffer[ThreadIds.X] = Helpers.Recurse(value);
+                }
+            }
+
+            [ThreadGroupSize(DefaultThreadGroupSizes.X)]
+            [GeneratedComputeShaderDescriptor]
+            internal readonly partial struct MissingAttributeShader(ReadWriteBuffer<float> buffer, float value) : IComputeShader
+            {
+                public void Execute()
+                {
+                    buffer[ThreadIds.X] = (float)Hlsl.Abs(value * {{value}}.0);
+                }
+            }
+
+            [ThreadGroupSize(DefaultThreadGroupSizes.X)]
+            [RequiresDoublePrecisionSupport]
+            [GeneratedComputeShaderDescriptor]
+            internal readonly partial struct UnnecessaryAttributeShader(ReadWriteBuffer<float> buffer, float value) : IComputeShader
+            {
+                public void Execute()
+                {
+                    buffer[ThreadIds.X] = value * {{value}}.0f;
+                }
+            }
+            """;
+
+        CSharpGeneratorTest<ComputeShaderDescriptorGenerator>.VerifyDiagnostics(
+            source,
+            isParallelShaderCompilationEnabled,
+            ("CMPS0046", "FailingShader"),
+            ("CMPS0064", "MissingAttributeShader"),
+            ("CMPS0065", "RequiresDoublePrecisionSupport"));
+    }
 }

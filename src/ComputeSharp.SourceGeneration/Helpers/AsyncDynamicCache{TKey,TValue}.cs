@@ -4,23 +4,28 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace ComputeSharp.SourceGeneration.Helpers;
 
 /// <summary>
-/// A dynamic cache that can be used to cache computed values within incremental models.
+/// A dynamic cache that can be used to cache asynchronously computed values within incremental models.
 /// This automatically trims excess items, and relies on the incremental state tables
 /// keeping values alive for at least one incremental step, in order to work correctly.
 /// </summary>
 /// <typeparam name="TKey">The type of keys to use for the cache.</typeparam>
 /// <typeparam name="TValue">The type of values to store in the cache.</typeparam>
-internal sealed class DynamicCache<TKey, TValue>
+/// <remarks>
+/// Values that are still being computed are only shared between callers using the same cancellation token. Other
+/// callers can't rely on them, as they might be canceled at any time, so they will compute a new value instead.
+/// </remarks>
+internal sealed class AsyncDynamicCache<TKey, TValue>
     where TKey : class
 {
     /// <summary>
     /// The backing <see cref="ConcurrentDictionary{TKey, TValue}"/> instance for the cache.
     /// </summary>
-    private readonly ConcurrentDictionary<Entry, TValue> map = [];
+    private readonly ConcurrentDictionary<Entry, Operation> map = [];
 
     /// <summary>
     /// The <see cref="ConditionalWeakTable{TKey, TValue}"/> tracking dead entries to remove.
@@ -32,15 +37,23 @@ internal sealed class DynamicCache<TKey, TValue>
     /// </summary>
     /// <param name="key">The key to use as lookup.</param>
     /// <param name="callback">The callback to use to create new values, if needed.</param>
+    /// <param name="runOnThreadPool">
+    /// Whether to invoke <paramref name="callback"/> on the thread pool. If <see langword="false"/>,
+    /// it is invoked synchronously, and the returned task will have already completed.
+    /// </param>
     /// <param name="cancellationToken">A cancellation token for the operation of creating a new value.</param>
-    /// <returns>The resulting value.</returns>
+    /// <returns>A task producing the resulting value.</returns>
     /// <exception cref="OperationCanceledException">Thrown if <paramref name="cancellationToken"/> is canceled.</exception>
     /// <remarks>
     /// This method might replace <typeparamref name="TKey"/> with a new instance that has the same
     /// value according to its equality comparison logic. Callers should always use the last value of
     /// <typeparamref name="TKey"/> after this method returns and discard the previous one, if different.
     /// </remarks>
-    public TValue GetOrCreate(ref TKey key, GetOrCreateCallback callback, CancellationToken cancellationToken)
+    public Task<TValue> GetOrCreateAsync(
+        ref TKey key,
+        GetOrCreateCallback callback,
+        bool runOnThreadPool,
+        CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -61,7 +74,7 @@ internal sealed class DynamicCache<TKey, TValue>
             // this object. That is, we want to check whether there is an entry
             // with a value equal to the one we have now (not necessarily the same
             // object). If we find it, we return it and throw away the new entry.
-            if (this.map.TryGetValue(entry, out TValue? value))
+            if (this.map.TryGetValue(entry, out Operation operation))
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -69,7 +82,21 @@ internal sealed class DynamicCache<TKey, TValue>
                 // This guarantees that it will remain alive, so the entry will not die.
                 key = entry.GetLastMatchedValue();
 
-                return value;
+                if (operation.CanBeReused(cancellationToken))
+                {
+                    return operation.ResultTask;
+                }
+
+                Operation newOperation = Operation.Start(key, callback, runOnThreadPool, cancellationToken);
+
+                // Replace the operation, while keeping the existing key in the cache. If this fails, another thread
+                // has already replaced the operation, so try again to check whether that one can be reused.
+                if (this.map.TryUpdate(entry, newOperation, operation))
+                {
+                    return newOperation.ResultTask;
+                }
+
+                continue;
             }
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -80,14 +107,14 @@ internal sealed class DynamicCache<TKey, TValue>
             // another thread has beat us to adding the key, so we should perform the initial
             // lookup again to make sure we can find the exact instance that is in the cache.
             // This is needed to ensure valid cache entries remain alive over time.
-            if (TryGetOrCreate(entry, key, callback, cancellationToken, out value))
+            if (TryGetOrCreate(entry, key, callback, runOnThreadPool, cancellationToken, out operation))
             {
                 // If the operation has been canceled after inserting a new key and value,
                 // the value will just be wasted, but there isn't really anything we can do
                 // about it at this point. We also ignore the unnecessary remover finalizer.
                 cancellationToken.ThrowIfCancellationRequested();
 
-                return value;
+                return operation.ResultTask;
             }
         }
     }
@@ -98,8 +125,9 @@ internal sealed class DynamicCache<TKey, TValue>
     /// <param name="entry">The <see cref="Entry"/> instance to try to insert into the cache.</param>
     /// <param name="key">The key to use as lookup.</param>
     /// <param name="callback">The callback to use to create new values, if needed.</param>
+    /// <param name="runOnThreadPool">Whether to invoke <paramref name="callback"/> on the thread pool.</param>
     /// <param name="cancellationToken">A cancellation token for the operation of creating a new value.</param>
-    /// <param name="value">The resulting value (should be ignored if the method fails).</param>
+    /// <param name="operation">The resulting operation (should be ignored if the method fails).</param>
     /// <returns>Whether <paramref name="entry"/> was successfully inserted into the cache.</returns>
     /// <exception cref="OperationCanceledException">Thrown if <paramref name="cancellationToken"/> is canceled.</exception>
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -107,11 +135,12 @@ internal sealed class DynamicCache<TKey, TValue>
         Entry entry,
         TKey key,
         GetOrCreateCallback callback,
+        bool runOnThreadPool,
         CancellationToken cancellationToken,
-        out TValue value)
+        out Operation operation)
     {
         // No value is present, so we can create it now
-        value = callback(key, cancellationToken);
+        operation = Operation.Start(key, callback, runOnThreadPool, cancellationToken);
 
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -122,7 +151,7 @@ internal sealed class DynamicCache<TKey, TValue>
         // Try to add the value (this only fails if someone raced with this thread).
         // In this case, our key will also be added to the cache. Callers will have
         // a strong reference to it, which ensures the weak reference remains alive.
-        if (!this.map.TryAdd(entry, value))
+        if (!this.map.TryAdd(entry, operation))
         {
             return false;
         }
@@ -146,7 +175,46 @@ internal sealed class DynamicCache<TKey, TValue>
     public delegate TValue GetOrCreateCallback(TKey key, CancellationToken cancellationToken);
 
     /// <summary>
-    /// An entry to use in <see cref="DynamicCache{TKey, TValue}"/>.
+    /// An operation producing a value in the cache.
+    /// </summary>
+    /// <param name="ResultTask">The task producing the value.</param>
+    /// <param name="CancellationToken">The cancellation token that can cancel <paramref name="ResultTask"/>.</param>
+    private readonly record struct Operation(Task<TValue> ResultTask, CancellationToken CancellationToken)
+    {
+        /// <summary>
+        /// Starts a new operation for a given key.
+        /// </summary>
+        /// <param name="key">The key to create the value for.</param>
+        /// <param name="callback">The callback to use to create the value.</param>
+        /// <param name="runOnThreadPool">Whether to invoke <paramref name="callback"/> on the thread pool.</param>
+        /// <param name="cancellationToken">A cancellation token for the operation.</param>
+        /// <returns>The resulting operation.</returns>
+        public static Operation Start(
+            TKey key,
+            GetOrCreateCallback callback,
+            bool runOnThreadPool,
+            CancellationToken cancellationToken)
+        {
+            Task<TValue> task = runOnThreadPool
+                ? Task.Run(() => callback(key, cancellationToken), cancellationToken)
+                : Task.FromResult(callback(key, cancellationToken));
+
+            return new(task, cancellationToken);
+        }
+
+        /// <summary>
+        /// Checks whether the operation can be reused by a caller with a given cancellation token.
+        /// </summary>
+        /// <param name="cancellationToken">The cancellation token of the caller.</param>
+        /// <returns>Whether the operation has succeeded, or is still running and can only be canceled by the caller itself.</returns>
+        public bool CanBeReused(CancellationToken cancellationToken)
+        {
+            return ResultTask.IsCompletedSuccessfully || (!ResultTask.IsCompleted && CancellationToken == cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// An entry to use in <see cref="AsyncDynamicCache{TKey, TValue}"/>.
     /// </summary>
     /// <param name="key">The key to use for the entry.</param>
     private sealed class Entry(TKey key)
@@ -259,9 +327,9 @@ internal sealed class DynamicCache<TKey, TValue>
     /// <remarks>
     /// Creates a new <see cref="EntryRemover"/> instance with the specified parameters.
     /// </remarks>
-    /// <param name="map"><inheritdoc cref="DynamicCache{TKey, TValue}.map" path="/node()"/></param>
+    /// <param name="map"><inheritdoc cref="AsyncDynamicCache{TKey, TValue}.map" path="/node()"/></param>
     /// <param name="entry">The target <see cref="Entry"/> instance to remove from <see cref="map"/>.</param>
-    private sealed class EntryRemover(ConcurrentDictionary<Entry, TValue> map, Entry entry)
+    private sealed class EntryRemover(ConcurrentDictionary<Entry, Operation> map, Entry entry)
     {
         /// <summary>
         /// Removes the target entry from the map when the current instance is finalized.
@@ -274,7 +342,7 @@ internal sealed class DynamicCache<TKey, TValue>
 }
 
 /// <summary>
-/// Private helpers for the <see cref="DynamicCache{TKey, TValue}.Entry"/> type.
+/// Private helpers for the <see cref="AsyncDynamicCache{TKey, TValue}.Entry"/> type.
 /// </summary>
 file static class EntryHelper
 {

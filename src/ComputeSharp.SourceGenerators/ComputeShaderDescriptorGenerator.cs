@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading.Tasks;
 using ComputeSharp.SourceGeneration.Constants;
 using ComputeSharp.SourceGeneration.Extensions;
 using ComputeSharp.SourceGeneration.Helpers;
@@ -28,8 +29,8 @@ public sealed partial class ComputeShaderDescriptorGenerator : IIncrementalGener
     {
         // Discover all shader types and extract all the necessary info from each of them
         IncrementalValuesProvider<ShaderInfo> shaderInfo =
-            context.SyntaxProvider
-            .ForAttributeWithMetadataName(
+            context
+            .ForAttributeWithMetadataNameAndOptions(
                 "ComputeSharp.GeneratedComputeShaderDescriptorAttribute",
                 static (node, _) => node.IsTypeDeclarationWithOrPotentiallyWithBaseTypes<StructDeclarationSyntax>(),
                 static (context, token) =>
@@ -121,12 +122,13 @@ public sealed partial class ComputeShaderDescriptorGenerator : IIncrementalGener
                     HlslBytecodeInfoKey hlslInfoKey = new(hlslSource, compileOptions, isCompilationEnabled);
 
                     // Try to get the HLSL bytecode
-                    HlslBytecodeInfo hlslInfo = HlslBytecodeSyntaxProcessor.GetInfo(ref hlslInfoKey, token);
+                    bool isParallelCompilationEnabled = HlslBytecodeSyntaxProcessor.IsParallelCompilationEnabled(context.GlobalOptions);
+                    Task<HlslBytecodeInfo> hlslInfoTask = HlslBytecodeSyntaxProcessor.GetInfo(ref hlslInfoKey, isParallelCompilationEnabled, token);
 
                     token.ThrowIfCancellationRequested();
 
-                    HlslBytecodeSyntaxProcessor.GetInfoDiagnostics(typeSymbol, hlslInfo, diagnostics);
-                    HlslBytecodeSyntaxProcessor.GetDoublePrecisionSupportDiagnostics(typeSymbol, hlslInfo, diagnostics);
+                    // Append any diagnostic for the shader compilation (without waiting for it to complete here)
+                    Task<EquatableArray<DiagnosticInfo>> diagnosticsTask = HlslBytecodeSyntaxProcessor.GetDiagnosticsAsync(typeSymbol, hlslInfoTask, diagnostics.ToImmutable());
 
                     token.ThrowIfCancellationRequested();
 
@@ -147,8 +149,8 @@ public sealed partial class ComputeShaderDescriptorGenerator : IIncrementalGener
                         Resources: resourceInfo,
                         ResourceDescriptors: resourceDescriptors,
                         HlslInfoKey: hlslInfoKey,
-                        HlslInfo: hlslInfo,
-                        Diagnostcs: diagnostics.ToImmutable());
+                        HlslInfoTask: hlslInfoTask,
+                        DiagnosticsTask: diagnosticsTask);
                 })
             .WithTrackingName(WellKnownTrackingNames.Execute)
             .Where(static item => item is not null)!;
@@ -156,14 +158,14 @@ public sealed partial class ComputeShaderDescriptorGenerator : IIncrementalGener
         // Split the diagnostics, and drop them from the output provider (see more notes in the D2D1 generator)
         IncrementalValuesProvider<EquatableArray<DiagnosticInfo>> diagnosticInfo =
             shaderInfo
-            .Select(static (item, _) => item.Diagnostcs)
+            .Select(static (item, _) => item.GetDiagnostics())
             .WithTrackingName(WellKnownTrackingNames.Diagnostics)
             .Where(static item => !item.IsEmpty);
 
         // Gather the models to produce sources for
         IncrementalValuesProvider<ShaderInfo> outputInfo =
             shaderInfo
-            .Select(static (item, _) => item with { Diagnostcs = default })
+            .Select(static (item, _) => item with { DiagnosticsTask = null })
             .WithTrackingName(WellKnownTrackingNames.Output);
 
         // Output the diagnostics, if any
