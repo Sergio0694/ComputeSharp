@@ -1553,6 +1553,108 @@ public class Test_ComputeShaderDescriptorGenerator_Diagnostics
     }
 
     [TestMethod]
+    [DataRow("ConstantBuffer<double>")]
+    [DataRow("ReadOnlyBuffer<double>")]
+    [DataRow("ReadWriteBuffer<Double4>")]
+    [DataRow("ReadOnlyBuffer<Data>")]
+    public void MissingRequiresDoublePrecisionSupportAttribute_UnaccessedBufferField(string bufferType)
+    {
+        string source = $$"""
+            using ComputeSharp;
+
+            namespace MyNamespace;
+
+            public struct Nested
+            {
+                private double value;
+            }
+
+            public struct Data
+            {
+                public float X;
+                public Nested Nested;
+            }
+
+            [ThreadGroupSize(DefaultThreadGroupSizes.X)]
+            [GeneratedComputeShaderDescriptor]
+            internal readonly partial struct MyShader : IComputeShader
+            {
+                private readonly {{bufferType}} buffer;
+                private readonly ReadWriteBuffer<float> results;
+
+                public void Execute()
+                {
+                    results[ThreadIds.X] = 1;
+                }
+            }
+            """;
+
+        // The compiled shader does not require double precision support here, only the buffer field does
+        CSharpGeneratorTest<ComputeShaderDescriptorGenerator>.VerifyDiagnostics(
+            source,
+            isParallelShaderCompilationEnabled: false,
+            ("CMPS0066", "buffer"));
+    }
+
+    [TestMethod]
+    public void MissingRequiresDoublePrecisionSupportAttribute_AccessedBufferFields_OnlyReportsFields()
+    {
+        const string source = """
+            using ComputeSharp;
+
+            namespace MyNamespace;
+
+            [ThreadGroupSize(DefaultThreadGroupSizes.X)]
+            [GeneratedComputeShaderDescriptor]
+            internal readonly partial struct MyShader : IComputeShader
+            {
+                private readonly ReadOnlyBuffer<double> source;
+                private readonly ReadWriteBuffer<double> destination;
+
+                public void Execute()
+                {
+                    destination[ThreadIds.X] = source[ThreadIds.X];
+                }
+            }
+            """;
+
+        CSharpGeneratorTest<ComputeShaderDescriptorGenerator>.VerifyDiagnostics(
+            source,
+            isParallelShaderCompilationEnabled: false,
+            ("CMPS0066", "source"),
+            ("CMPS0066", "destination"));
+    }
+
+    [TestMethod]
+    public void RequiresDoublePrecisionSupportAttribute_WithUnaccessedBufferField_DoesNotWarn()
+    {
+        const string source = """
+            using ComputeSharp;
+
+            namespace MyNamespace;
+
+            public struct Data
+            {
+                public float X;
+                public double Y;
+            }
+
+            [ThreadGroupSize(DefaultThreadGroupSizes.X)]
+            [RequiresDoublePrecisionSupport]
+            [GeneratedComputeShaderDescriptor]
+            internal readonly partial struct MyShader(ReadOnlyBuffer<Data> source, ReadWriteBuffer<float> results) : IComputeShader
+            {
+                public void Execute()
+                {
+                    results[ThreadIds.X] = source[ThreadIds.X].X;
+                }
+            }
+            """;
+
+        CSharpGeneratorTest<ComputeShaderDescriptorGenerator>.VerifyDiagnostics(source);
+    }
+
+    [TestMethod]
     [DataRow(true)]
     [DataRow(false)]
     public void ShaderCompilationDiagnostics_HaveCorrectLocations(bool isParallelShaderCompilationEnabled)

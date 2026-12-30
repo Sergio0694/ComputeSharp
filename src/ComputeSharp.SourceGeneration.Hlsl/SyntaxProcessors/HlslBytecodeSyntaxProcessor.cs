@@ -191,17 +191,28 @@ internal static partial class HlslBytecodeSyntaxProcessor
             GetRequiresDoublePrecisionSupportAttributeName(),
             out AttributeData? attributeData);
 
+        bool hasDoublePrecisionResources = false;
+
+        // Resources are checked separately, as the compiled bytecode alone does not necessarily require double
+        // precision support (eg. if a shader only reads other members of an element type containing a double).
+        GetDoublePrecisionResourceDiagnostics(
+            structDeclarationSymbol,
+            hasRequiresDoublePrecisionSupportAttribute,
+            diagnostics,
+            ref hasDoublePrecisionResources);
+
         // Check the two cases where diagnostics are necessary:
         //   - The shader does not have [[D2D]RequiresDoublePrecisionSupport], but it needs it
         //   - The shader has [[D2D]RequiresDoublePrecisionSupport], but it does not need it
-        if (!hasRequiresDoublePrecisionSupportAttribute && success.RequiresDoublePrecisionSupport)
+        // If there are resources requiring the attribute, the more specific diagnostics for those are used instead.
+        if (!hasRequiresDoublePrecisionSupportAttribute && success.RequiresDoublePrecisionSupport && !hasDoublePrecisionResources)
         {
             diagnostics.Add(DiagnosticInfo.Create(
                 MissingRequiresDoublePrecisionSupportAttribute,
                 structDeclarationSymbol,
                 structDeclarationSymbol));
         }
-        else if (hasRequiresDoublePrecisionSupportAttribute && !success.RequiresDoublePrecisionSupport)
+        else if (hasRequiresDoublePrecisionSupportAttribute && !success.RequiresDoublePrecisionSupport && !hasDoublePrecisionResources)
         {
             diagnostics.Add(DiagnosticInfo.Create(
                 UnnecessaryRequiresDoublePrecisionSupportAttribute,
@@ -215,6 +226,19 @@ internal static partial class HlslBytecodeSyntaxProcessor
     /// </summary>
     /// <returns>The type name for the attribute to indicate that double precision support is required.</returns>
     private static partial string GetRequiresDoublePrecisionSupportAttributeName();
+
+    /// <summary>
+    /// Gets the diagnostics for resources using double precision values (only implemented if resources are supported).
+    /// </summary>
+    /// <param name="structDeclarationSymbol">The input <see cref="INamedTypeSymbol"/> instance to process.</param>
+    /// <param name="hasRequiresDoublePrecisionSupportAttribute">Whether the shader has the attribute to opt-in to double precision support.</param>
+    /// <param name="diagnostics">The collection of produced <see cref="DiagnosticInfo"/> instances.</param>
+    /// <param name="hasDoublePrecisionResources">Set to <see langword="true"/> if any resources use double precision values.</param>
+    static partial void GetDoublePrecisionResourceDiagnostics(
+        INamedTypeSymbol structDeclarationSymbol,
+        bool hasRequiresDoublePrecisionSupportAttribute,
+        ImmutableArrayBuilder<DiagnosticInfo> diagnostics,
+        ref bool hasDoublePrecisionResources);
 
     /// <summary>
     /// Compiles the input HLSL source into bytecode.

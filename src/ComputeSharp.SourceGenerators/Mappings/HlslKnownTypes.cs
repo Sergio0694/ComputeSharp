@@ -56,6 +56,51 @@ partial class HlslKnownTypes
     }
 
     /// <summary>
+    /// Checks whether a given type is a double precision HLSL type, or contains one (recursively).
+    /// </summary>
+    /// <param name="typeSymbol">The input type to check.</param>
+    /// <returns>Whether <paramref name="typeSymbol"/> is or contains a double precision value.</returns>
+    public static bool IsDoubleOrContainsDoubles(INamedTypeSymbol typeSymbol)
+    {
+        // Local function to recursively check nested types
+        static bool ExploreType(INamedTypeSymbol type, HashSet<INamedTypeSymbol> visitedTypes)
+        {
+            // Primitive types can be checked directly (their internal fields must not be explored)
+            if (type.SpecialType != SpecialType.None)
+            {
+                return type.SpecialType == SpecialType.System_Double;
+            }
+
+            // This covers the double precision vector and matrix types (eg. 'Double2' is mapped to 'double2')
+            if (KnownHlslTypeMetadataNames.TryGetValue(type.GetFullyQualifiedMetadataName(), out string? mappedName))
+            {
+                return mappedName.StartsWith("double", StringComparison.Ordinal);
+            }
+
+            // Guard against invalid recursive type definitions
+            if (!visitedTypes.Add(type))
+            {
+                return false;
+            }
+
+            // Otherwise this is a custom struct, so check all of its instance fields
+            foreach (IFieldSymbol field in type.GetMembers().OfType<IFieldSymbol>())
+            {
+                if (!field.IsStatic &&
+                    field.Type is INamedTypeSymbol fieldType &&
+                    ExploreType(fieldType, visitedTypes))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return ExploreType(typeSymbol, new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default));
+    }
+
+    /// <summary>
     /// Checks whether or not a given type name matches a readonly typed resource type.
     /// </summary>
     /// <param name="typeName">The input type name to check.</param>
