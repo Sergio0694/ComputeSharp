@@ -12,10 +12,6 @@ using ComputeSharp.Tests.Attributes;
 using ComputeSharp.Tests.Extensions;
 using ComputeSharp.Tests.Helpers;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using SixLabors.ImageSharp;
-using ImageSharpRgba32 = SixLabors.ImageSharp.PixelFormats.Rgba32;
-using ImageSharpBgra32 = SixLabors.ImageSharp.PixelFormats.Bgra32;
-using ImageSharpL8 = SixLabors.ImageSharp.PixelFormats.L8;
 
 namespace ComputeSharp.Tests;
 
@@ -23,10 +19,8 @@ namespace ComputeSharp.Tests;
 public class ImagingTests
 {
     [AssemblyInitialize]
-    public static void ConfigureImageSharp(TestContext _)
+    public static void ConfigureAllocatorFactory(TestContext _)
     {
-        Configuration.Default.PreferContiguousImageBuffers = true;
-
 #if USE_D3D12MA
         // If requested by the test runner, configure D3D12MA
         AllocationServices.ConfigureAllocatorFactory(new D3D12MemoryAllocatorFactory());
@@ -45,8 +39,8 @@ public class ImagingTests
 
         using Texture2D<Rgba32> texture = device.Get().LoadTexture2D<Rgba32, float4>(textureType, inputType, path);
 
-        using Image<ImageSharpRgba32> loaded = texture.ToImage<Rgba32, ImageSharpRgba32>();
-        using Image<ImageSharpRgba32> original = Image.Load<ImageSharpRgba32>(path);
+        Image loaded = texture.ToImage();
+        Image original = Image.LoadAsRgba32(path);
 
         TolerantImageComparer.AssertEqual(original, loaded, 0.0000032f);
     }
@@ -61,16 +55,15 @@ public class ImagingTests
     {
         string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
 
-        ImageInfo imageInfo = Image.Identify(path);
+        Image original = Image.LoadAsRgba32(path);
 
-        using Texture2D<Rgba32> texture = device.Get().AllocateTexture2D<Rgba32>(textureType, imageInfo.Width, imageInfo.Height);
-        using UploadTexture2D<Rgba32> upload = device.Get().AllocateUploadTexture2D<Rgba32>(imageInfo.Width, imageInfo.Height);
+        using Texture2D<Rgba32> texture = device.Get().AllocateTexture2D<Rgba32>(textureType, original.Width, original.Height);
+        using UploadTexture2D<Rgba32> upload = device.Get().AllocateUploadTexture2D<Rgba32>(original.Width, original.Height);
 
         upload.Load(inputType, path);
         upload.CopyTo(texture);
 
-        using Image<ImageSharpRgba32> loaded = texture.ToImage<Rgba32, ImageSharpRgba32>();
-        using Image<ImageSharpRgba32> original = Image.Load<ImageSharpRgba32>(path);
+        Image loaded = texture.ToImage();
 
         TolerantImageComparer.AssertEqual(original, loaded, 0.0000032f);
     }
@@ -87,8 +80,8 @@ public class ImagingTests
 
         using Texture2D<Rgba32> texture = device.Get().LoadTexture2D<Rgba32, float4>(textureType, buffer);
 
-        using Image<ImageSharpRgba32> loaded = texture.ToImage<Rgba32, ImageSharpRgba32>();
-        using Image<ImageSharpRgba32> original = Image.Load<ImageSharpRgba32>(path);
+        Image loaded = texture.ToImage();
+        Image original = Image.LoadAsRgba32(path);
 
         TolerantImageComparer.AssertEqual(original, loaded, 0.0000032f);
     }
@@ -101,18 +94,17 @@ public class ImagingTests
     {
         string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
 
-        ImageInfo imageInfo = Image.Identify(path);
+        Image original = Image.LoadAsRgba32(path);
 
-        using Texture2D<Rgba32> texture = device.Get().AllocateTexture2D<Rgba32>(textureType, imageInfo.Width, imageInfo.Height);
-        using UploadTexture2D<Rgba32> upload = device.Get().AllocateUploadTexture2D<Rgba32>(imageInfo.Width, imageInfo.Height);
+        using Texture2D<Rgba32> texture = device.Get().AllocateTexture2D<Rgba32>(textureType, original.Width, original.Height);
+        using UploadTexture2D<Rgba32> upload = device.Get().AllocateUploadTexture2D<Rgba32>(original.Width, original.Height);
 
         byte[] buffer = File.ReadAllBytes(path);
 
         upload.Load(buffer);
         upload.CopyTo(texture);
 
-        using Image<ImageSharpRgba32> loaded = texture.ToImage<Rgba32, ImageSharpRgba32>();
-        using Image<ImageSharpRgba32> original = Image.Load<ImageSharpRgba32>(path);
+        Image loaded = texture.ToImage();
 
         TolerantImageComparer.AssertEqual(original, loaded, 0.0000032f);
     }
@@ -129,8 +121,8 @@ public class ImagingTests
 
         using Texture2D<Rgba32> texture = device.Get().LoadTexture2D<Rgba32, float4>(textureType, stream);
 
-        using Image<ImageSharpRgba32> loaded = texture.ToImage<Rgba32, ImageSharpRgba32>();
-        using Image<ImageSharpRgba32> original = Image.Load<ImageSharpRgba32>(path);
+        Image loaded = texture.ToImage();
+        Image original = Image.LoadAsRgba32(path);
 
         TolerantImageComparer.AssertEqual(original, loaded, 0.0000032f);
     }
@@ -143,18 +135,17 @@ public class ImagingTests
     {
         string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
 
-        ImageInfo imageInfo = Image.Identify(path);
+        Image original = Image.LoadAsRgba32(path);
 
-        using Texture2D<Rgba32> texture = device.Get().AllocateTexture2D<Rgba32>(textureType, imageInfo.Width, imageInfo.Height);
-        using UploadTexture2D<Rgba32> upload = device.Get().AllocateUploadTexture2D<Rgba32>(imageInfo.Width, imageInfo.Height);
+        using Texture2D<Rgba32> texture = device.Get().AllocateTexture2D<Rgba32>(textureType, original.Width, original.Height);
+        using UploadTexture2D<Rgba32> upload = device.Get().AllocateUploadTexture2D<Rgba32>(original.Width, original.Height);
 
         using Stream stream = File.OpenRead(path);
 
         upload.Load(stream);
         upload.CopyTo(texture);
 
-        using Image<ImageSharpRgba32> loaded = texture.ToImage<Rgba32, ImageSharpRgba32>();
-        using Image<ImageSharpRgba32> original = Image.Load<ImageSharpRgba32>(path);
+        Image loaded = texture.ToImage();
 
         TolerantImageComparer.AssertEqual(original, loaded, 0.0000032f);
     }
@@ -186,8 +177,8 @@ public class ImagingTests
 
         using Texture2D<Bgra32> texture = device.Get().LoadTexture2D<Bgra32, float4>(textureType, inputType, path);
 
-        using Image<ImageSharpBgra32> loaded = texture.ToImage<Bgra32, ImageSharpBgra32>();
-        using Image<ImageSharpBgra32> original = Image.Load<ImageSharpBgra32>(path);
+        Image loaded = texture.ToImage();
+        Image original = Image.LoadAsBgra32(path);
 
         TolerantImageComparer.AssertEqual(original, loaded, 0.0000032f);
     }
@@ -204,8 +195,8 @@ public class ImagingTests
 
         using Texture2D<Bgra32> texture = device.Get().LoadTexture2D<Bgra32, float4>(textureType, stream);
 
-        using Image<ImageSharpBgra32> loaded = texture.ToImage<Bgra32, ImageSharpBgra32>();
-        using Image<ImageSharpBgra32> original = Image.Load<ImageSharpBgra32>(path);
+        Image loaded = texture.ToImage();
+        Image original = Image.LoadAsBgra32(path);
 
         TolerantImageComparer.AssertEqual(original, loaded, 0.0000032f);
     }
@@ -222,8 +213,8 @@ public class ImagingTests
 
         using Texture2D<Bgra32> texture = device.Get().LoadTexture2D<Bgra32, float4>(textureType, inputType, path);
 
-        using Image<ImageSharpBgra32> loaded = texture.ToImage<Bgra32, ImageSharpBgra32>();
-        using Image<ImageSharpBgra32> original = Image.Load<ImageSharpBgra32>(path);
+        Image loaded = texture.ToImage();
+        Image original = Image.LoadAsBgra32(path);
 
         TolerantImageComparer.AssertEqual(original, loaded, 0.00000132f);
     }
@@ -240,8 +231,8 @@ public class ImagingTests
 
         using Texture2D<Bgra32> texture = device.Get().LoadTexture2D<Bgra32, float4>(textureType, stream);
 
-        using Image<ImageSharpBgra32> loaded = texture.ToImage<Bgra32, ImageSharpBgra32>();
-        using Image<ImageSharpBgra32> original = Image.Load<ImageSharpBgra32>(path);
+        Image loaded = texture.ToImage();
+        Image original = Image.LoadAsBgra32(path);
 
         TolerantImageComparer.AssertEqual(original, loaded, 0.00000132f);
     }
@@ -258,10 +249,10 @@ public class ImagingTests
 
         using Texture2D<R8> texture = device.Get().LoadTexture2D<R8, float>(textureType, inputType, path);
 
-        using Image<ImageSharpL8> loaded = texture.ToImage<R8, ImageSharpL8>();
-        using Image<ImageSharpL8> original = Image.Load<ImageSharpL8>(path);
+        Image loaded = texture.ToImage();
+        Image original = Image.LoadAsR8(path);
 
-        TolerantImageComparer.AssertEqual(original, loaded, 0.000039f);
+        TolerantImageComparer.AssertEqual(original, loaded, 0.000013f);
     }
 
     [CombinatorialTestMethod]
@@ -276,10 +267,10 @@ public class ImagingTests
 
         using Texture2D<R8> texture = device.Get().LoadTexture2D<R8, float>(textureType, stream);
 
-        using Image<ImageSharpL8> loaded = texture.ToImage<R8, ImageSharpL8>();
-        using Image<ImageSharpL8> original = Image.Load<ImageSharpL8>(path);
+        Image loaded = texture.ToImage();
+        Image original = Image.LoadAsR8(path);
 
-        TolerantImageComparer.AssertEqual(original, loaded, 0.000039f);
+        TolerantImageComparer.AssertEqual(original, loaded, 0.000013f);
     }
 
     [CombinatorialTestMethod]
@@ -513,18 +504,13 @@ public class ImagingTests
     {
         string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
         string sourcePath = Path.Combine(path, "city.jpg");
-        string expectedPath = Path.Combine(path, "city_r8_reference.jpg");
         string actualPath = Path.Combine(path, "city_r8_saved.jpg");
 
         using Texture2D<R8> texture = device.Get().LoadTexture2D<R8, float>(textureType, inputType, sourcePath);
 
         texture.Save(inputType, actualPath);
 
-        using Image<ImageSharpL8> original = Image.Load<ImageSharpL8>(sourcePath);
-
-        original.Save(expectedPath);
-
-        TolerantImageComparer.AssertEqual(expectedPath, actualPath, 0.00004038f);
+        TolerantImageComparer.AssertEqual(Image.LoadAsR8(sourcePath), Image.LoadAsR8(actualPath), 0.00001346f);
     }
 
     [CombinatorialTestMethod]

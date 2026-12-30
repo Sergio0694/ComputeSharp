@@ -4,13 +4,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\ComputeSharp.Tests\Helpers\BlurHelper.cs" Link="Helpers\ComputeSharp.Tests\BlurHelper.cs" />
+    <Compile Include="..\ComputeSharp.Tests\Helpers\Image.cs" Link="Helpers\ComputeSharp.Tests\Image.cs" />
     <Compile Include="..\ComputeSharp.Tests\Helpers\TolerantImageComparer.cs" Link="Helpers\ComputeSharp.Tests\TolerantImageComparer.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="AutoConstructor" PrivateAssets="all" />
     <PackageReference Include="MSTest" />
-    <PackageReference Include="SixLabors.ImageSharp" />
     <PackageReference Include="TerraFX.Interop.Windows" />
   </ItemGroup>
 

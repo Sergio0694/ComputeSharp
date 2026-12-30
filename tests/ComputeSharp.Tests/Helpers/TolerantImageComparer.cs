@@ -1,17 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using System.Runtime.CompilerServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Advanced;
-using ImageSharpRgba32 = SixLabors.ImageSharp.PixelFormats.Rgba32;
 
 namespace ComputeSharp.Tests.Helpers;
 
 /// <summary>
-/// An tolerant image comparer type, from <see href="https://github.com/SixLabors/ImageSharp">ImageSharp</see>.
+/// An tolerant image comparer type, inspired from <see href="https://github.com/SixLabors/ImageSharp">ImageSharp</see>.
 /// </summary>
 internal static class TolerantImageComparer
 {
@@ -23,74 +18,47 @@ internal static class TolerantImageComparer
     /// <param name="threshold">The allowed difference threshold for the normalized delta.</param>
     public static void AssertEqual(string expectedPath, string actualPath, float threshold)
     {
-        using Image<ImageSharpRgba32> expected = Image.Load<ImageSharpRgba32>(expectedPath);
-        using Image<ImageSharpRgba32> actual = Image.Load<ImageSharpRgba32>(actualPath);
-
-        AssertEqual(expected, actual, threshold);
+        AssertEqual(Image.LoadAsRgba32(expectedPath), Image.LoadAsRgba32(actualPath), threshold);
     }
 
     /// <summary>
     /// Asserts that two images are equal.
     /// </summary>
-    /// <typeparam name="TPixel">The type of image pixels to analyze.</typeparam>
     /// <param name="expected">The reference image.</param>
-    /// <param name="actual">The expected image.</param>
+    /// <param name="actual">The expected image (it must have the same pixel format as <paramref name="expected"/>).</param>
     /// <param name="threshold">The allowed difference threshold for the normalized delta.</param>
-    public static void AssertEqual<TPixel>(Image<TPixel> expected, Image<TPixel> actual, float threshold)
-        where TPixel : unmanaged, IPixel<TPixel>
+    public static void AssertEqual(Image expected, Image actual, float threshold)
     {
-        if (expected.Size != actual.Size)
+        if (expected.Width != actual.Width || expected.Height != actual.Height)
         {
-            Assert.Fail($"The input images have different sizes: {expected.Size} and {actual.Size}");
+            Assert.Fail($"The input images have different sizes: {expected.Width}x{expected.Height} and {actual.Width}x{actual.Height}");
         }
 
-        if (expected.Frames.Count != actual.Frames.Count ||
-            expected.Frames.Count != 1 ||
-            actual.Frames.Count != 1)
-        {
-            Assert.Fail("The two input images must have 1 frame each");
-        }
+        Assert.AreEqual(expected.Stride, actual.Stride, "The input images have different pixel formats");
 
-        int width = actual.Width;
+        int bytesPerPixel = actual.Stride / actual.Width;
 
         float totalDifference = 0F;
 
-        List<PixelDifference> differences = new(20);
-        Span<ImageSharpRgba32> aBuffer = new ImageSharpRgba32[actual.Width];
-        Span<ImageSharpRgba32> bBuffer = new ImageSharpRgba32[actual.Width];
+        List<string> differences = new(20);
 
-        for (int y = 0; y < actual.Height; y++)
+        for (int i = 0; i < actual.Pixels.Length; i += bytesPerPixel)
         {
-            Memory<TPixel> aMemory = expected.DangerousGetPixelRowMemory(y);
-            Memory<TPixel> bMemory = actual.DangerousGetPixelRowMemory(y);
+            ReadOnlySpan<byte> expectedPixel = expected.Pixels.AsSpan(i, bytesPerPixel);
+            ReadOnlySpan<byte> actualPixel = actual.Pixels.AsSpan(i, bytesPerPixel);
 
-            PixelOperations<TPixel>.Instance.ToRgba32(actual.Configuration, aMemory.Span, aBuffer);
-            PixelOperations<TPixel>.Instance.ToRgba32(actual.Configuration, bMemory.Span, bBuffer);
+            int difference = GetManhattanDistance(expectedPixel, actualPixel);
 
-            for (int x = 0; x < width; x++)
+            if (difference > 0)
             {
-                [MethodImpl(MethodImplOptions.AggressiveInlining)]
-                static int GetManhattanDistanceInRgbaSpace(ref ImageSharpRgba32 a, ref ImageSharpRgba32 b)
+                if (differences.Count < 20)
                 {
-                    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-                    static int Diff(ushort a, ushort b) => Math.Abs(a - b);
+                    int offsetY = Math.DivRem(i / bytesPerPixel, actual.Width, out int offsetX);
 
-                    return Diff(a.R, b.R) + Diff(a.G, b.G) + Diff(a.B, b.B) + Diff(a.A, b.A);
+                    differences.Add($"[expected({string.Join(',', expectedPixel.ToArray())}), actual({string.Join(',', actualPixel.ToArray())}) @ ({offsetX},{offsetY})]");
                 }
 
-                int d = GetManhattanDistanceInRgbaSpace(ref aBuffer[x], ref bBuffer[x]);
-
-                if (d > 0)
-                {
-                    if (differences.Count < 20)
-                    {
-                        PixelDifference diff = new(new Point(x, y), aBuffer[x], bBuffer[x]);
-
-                        differences.Add(diff);
-                    }
-
-                    totalDifference += d;
-                }
+                totalDifference += difference;
             }
         }
 
@@ -105,9 +73,9 @@ internal static class TolerantImageComparer
             _ = builder.AppendLine($"The input images don't match. Normalized delta: {normalizedDifference}%");
             _ = builder.AppendLine($"First {differences.Count} pixel deltas:");
 
-            foreach (PixelDifference delta in differences)
+            foreach (string difference in differences)
             {
-                _ = builder.AppendLine(delta.ToString());
+                _ = builder.AppendLine(difference);
             }
 
             Assert.Fail(builder.ToString());
@@ -115,19 +83,20 @@ internal static class TolerantImageComparer
     }
 
     /// <summary>
-    /// A simple model repressenting info about a difference between two pixels.
+    /// Gets the Manhattan distance between two pixels.
     /// </summary>
-    private readonly struct PixelDifference(Point position, ImageSharpRgba32 expected, ImageSharpRgba32 actual)
+    /// <param name="expected">The channels of the reference pixel.</param>
+    /// <param name="actual">The channels of the expected pixel.</param>
+    /// <returns>The sum of the absolute differences between all channels.</returns>
+    private static int GetManhattanDistance(ReadOnlySpan<byte> expected, ReadOnlySpan<byte> actual)
     {
-        private readonly int redDifference = actual.R - expected.R;
-        private readonly int greenDifference = actual.G - expected.G;
-        private readonly int blueDifference = actual.B - expected.B;
-        private readonly int alphaDifference = actual.A - expected.A;
+        int distance = 0;
 
-        /// <inheritdoc/>
-        public override string ToString()
+        for (int i = 0; i < expected.Length; i++)
         {
-            return $"[delta({this.redDifference},{this.greenDifference},{this.blueDifference},{this.alphaDifference}) @ ({position.X},{position.Y})]";
+            distance += Math.Abs(expected[i] - actual[i]);
         }
+
+        return distance;
     }
 }

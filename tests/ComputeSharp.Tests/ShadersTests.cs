@@ -9,9 +9,6 @@ using ComputeSharp.Tests.Attributes;
 using ComputeSharp.Tests.Extensions;
 using ComputeSharp.Tests.Helpers;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Png;
-using ImageSharpRgba32 = SixLabors.ImageSharp.PixelFormats.Rgba32;
 
 namespace ComputeSharp.Tests;
 
@@ -160,57 +157,44 @@ public class ShadersTests
 
         string expectedPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets", $"{shaderType.Name}.png");
 
-        ImageInfo imageInfo = Image.Identify(expectedPath);
+        Image expected = Image.LoadAsRgba32(expectedPath);
 
-        using Image<ImageSharpRgba32> image = new(imageInfo.Width, imageInfo.Height);
+        using ReadWriteTexture2D<Rgba32, float4> texture = device.Get().AllocateReadWriteTexture2D<Rgba32, float4>(expected.Width, expected.Height);
 
-        using (ReadWriteTexture2D<Rgba32, float4> texture = device.Get().AllocateReadWriteTexture2D<Rgba32, float4>(imageInfo.Width, imageInfo.Height))
+        if (typeof(IComputeShader).IsAssignableFrom(shaderType))
         {
-            if (typeof(IComputeShader).IsAssignableFrom(shaderType))
+            static void RunComputeShader<T>(ReadWriteTexture2D<Rgba32, float4> texture)
+                where T : struct, IComputeShader, IComputeShaderDescriptor<T>
             {
-                static void RunComputeShader<T>(ReadWriteTexture2D<Rgba32, float4> texture)
-                    where T : struct, IComputeShader, IComputeShaderDescriptor<T>
-                {
-                    ShaderInfo info = ReflectionServices.GetShaderInfo<T>();
+                ShaderInfo info = ReflectionServices.GetShaderInfo<T>();
 
-                    Assert.IsFalse(info.RequiresDoublePrecisionSupport);
+                Assert.IsFalse(info.RequiresDoublePrecisionSupport);
 
-                    texture.GraphicsDevice.For(texture.Width, texture.Height, (T)Activator.CreateInstance(typeof(T), texture, 0f)!);
-                }
-
-                Action<ReadWriteTexture2D<Rgba32, float4>> action = new(RunComputeShader<SwapChain.Shaders.Compute.ColorfulInfinity>);
-
-                _ = action.Method.GetGenericMethodDefinition().MakeGenericMethod(shaderType).Invoke(null, [texture]);
-            }
-            else
-            {
-                static void RunPixelShader<T>(ReadWriteTexture2D<Rgba32, float4> texture)
-                    where T : struct, IComputeShader<float4>, IComputeShaderDescriptor<T>
-                {
-                    ShaderInfo info = ReflectionServices.GetShaderInfo<T, float4>();
-
-                    Assert.IsFalse(info.RequiresDoublePrecisionSupport);
-
-                    texture.GraphicsDevice.ForEach(texture, (T)Activator.CreateInstance(typeof(T), 0f)!);
-                }
-
-                Action<ReadWriteTexture2D<Rgba32, float4>> action = new(RunPixelShader<ColorfulInfinity>);
-
-                _ = action.Method.GetGenericMethodDefinition().MakeGenericMethod(shaderType).Invoke(null, [texture]);
+                texture.GraphicsDevice.For(texture.Width, texture.Height, (T)Activator.CreateInstance(typeof(T), texture, 0f)!);
             }
 
-            _ = image.DangerousTryGetSinglePixelMemory(out Memory<ImageSharpRgba32> memory);
+            Action<ReadWriteTexture2D<Rgba32, float4>> action = new(RunComputeShader<SwapChain.Shaders.Compute.ColorfulInfinity>);
 
-            texture.CopyTo(MemoryMarshal.Cast<ImageSharpRgba32, Rgba32>(memory.Span));
+            _ = action.Method.GetGenericMethodDefinition().MakeGenericMethod(shaderType).Invoke(null, [texture]);
+        }
+        else
+        {
+            static void RunPixelShader<T>(ReadWriteTexture2D<Rgba32, float4> texture)
+                where T : struct, IComputeShader<float4>, IComputeShaderDescriptor<T>
+            {
+                ShaderInfo info = ReflectionServices.GetShaderInfo<T, float4>();
+
+                Assert.IsFalse(info.RequiresDoublePrecisionSupport);
+
+                texture.GraphicsDevice.ForEach(texture, (T)Activator.CreateInstance(typeof(T), 0f)!);
+            }
+
+            Action<ReadWriteTexture2D<Rgba32, float4>> action = new(RunPixelShader<ColorfulInfinity>);
+
+            _ = action.Method.GetGenericMethodDefinition().MakeGenericMethod(shaderType).Invoke(null, [texture]);
         }
 
-        string actualPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Shaders", $"{shaderType.Name}.png");
-
-        _ = Directory.CreateDirectory(Path.GetDirectoryName(actualPath)!);
-
-        image.SaveAsPng(actualPath, new PngEncoder() { CompressionLevel = PngCompressionLevel.BestCompression, ColorType = PngColorType.Rgb });
-
-        TolerantImageComparer.AssertEqual(expectedPath, actualPath, delta);
+        SaveAndCompareTexture(texture, expected, shaderType.Name, delta);
     }
 
     /// <summary>
@@ -236,40 +220,53 @@ public class ShadersTests
 
         string expectedPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets", $"{shaderType.Name}.png");
 
-        ImageInfo imageInfo = Image.Identify(expectedPath);
+        Image expected = Image.LoadAsRgba32(expectedPath);
 
-        using Image<ImageSharpRgba32> image = new(imageInfo.Width, imageInfo.Height);
+        using ReadWriteTexture2D<Rgba32, float4> texture = device.Get().AllocateReadWriteTexture2D<Rgba32, float4>(expected.Width, expected.Height);
 
-        using (ReadWriteTexture2D<Rgba32, float4> texture = device.Get().AllocateReadWriteTexture2D<Rgba32, float4>(imageInfo.Width, imageInfo.Height))
+        if (typeof(IComputeShader).IsAssignableFrom(shaderType))
         {
-            if (typeof(IComputeShader).IsAssignableFrom(shaderType))
-            {
-                ShaderInfo info = ReflectionServices.GetShaderInfo<TCompute>();
+            ShaderInfo info = ReflectionServices.GetShaderInfo<TCompute>();
 
-                Assert.IsFalse(info.RequiresDoublePrecisionSupport);
+            Assert.IsFalse(info.RequiresDoublePrecisionSupport);
 
-                Assert.AreEqual(typeof(TCompute), shaderType);
+            Assert.AreEqual(typeof(TCompute), shaderType);
 
-                texture.GraphicsDevice.For(texture.Width, texture.Height, computeFactory(texture));
-            }
-            else
-            {
-                Assert.AreEqual(typeof(TPixel), shaderType);
+            texture.GraphicsDevice.For(texture.Width, texture.Height, computeFactory(texture));
+        }
+        else
+        {
+            Assert.AreEqual(typeof(TPixel), shaderType);
 
-                texture.GraphicsDevice.ForEach(texture, pixelFactory(texture));
-            }
-
-            _ = image.DangerousTryGetSinglePixelMemory(out Memory<ImageSharpRgba32> memory);
-
-            texture.CopyTo(MemoryMarshal.Cast<ImageSharpRgba32, Rgba32>(memory.Span));
+            texture.GraphicsDevice.ForEach(texture, pixelFactory(texture));
         }
 
-        string actualPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Shaders", $"{shaderType.Name}.png");
+        SaveAndCompareTexture(texture, expected, shaderType.Name, delta);
+    }
+
+    /// <summary>
+    /// Saves the output of a shader to disk, and compares it with the expected image.
+    /// </summary>
+    /// <param name="texture">The texture with the shader output.</param>
+    /// <param name="expected">The expected image.</param>
+    /// <param name="shaderName">The name of the shader being tested.</param>
+    /// <param name="delta">The comparison delta.</param>
+    private static void SaveAndCompareTexture(ReadWriteTexture2D<Rgba32, float4> texture, Image expected, string shaderName, float delta)
+    {
+        string actualPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Shaders", $"{shaderName}.png");
 
         _ = Directory.CreateDirectory(Path.GetDirectoryName(actualPath)!);
 
-        image.SaveAsPng(actualPath, new PngEncoder() { CompressionLevel = PngCompressionLevel.BestCompression, ColorType = PngColorType.Rgb });
+        texture.Save(actualPath);
 
-        TolerantImageComparer.AssertEqual(expectedPath, actualPath, delta);
+        Image actual = texture.ToImage();
+
+        // Some shaders don't produce opaque pixels, but the reference images are opaque, so the alpha channel is ignored
+        foreach (ref Rgba32 pixel in MemoryMarshal.Cast<byte, Rgba32>(actual.Pixels.AsSpan()))
+        {
+            pixel.A = byte.MaxValue;
+        }
+
+        TolerantImageComparer.AssertEqual(expected, actual, delta);
     }
 }

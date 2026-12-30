@@ -1,9 +1,7 @@
 using System;
-using System.Buffers;
-using System.Runtime.InteropServices;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using ComputeSharp.D2D1.Tests.Extensions;
+using ComputeSharp.Tests.Helpers;
+using TerraFX.Interop.Windows;
 
 namespace ComputeSharp.D2D1.Tests.Helpers;
 
@@ -21,21 +19,16 @@ internal static class ImageHelper
     /// <returns>The resulting <see cref="ReadOnlyMemory{T}"/> instance.</returns>
     public static ReadOnlyMemory<byte> LoadBitmapFromFile(string filename, out uint width, out uint height)
     {
-        using Image<Bgra32> image = Image.Load<Bgra32>(filename);
+        Image image = Image.LoadAsBgra32(filename);
 
         width = (uint)image.Width;
         height = (uint)image.Height;
 
-        if (!image.DangerousTryGetSinglePixelMemory(out Memory<Bgra32> memory))
-        {
-            Assert.Inconclusive();
-        }
-
-        return MemoryMarshal.AsBytes(memory.Span).ToArray();
+        return image.Pixels;
     }
 
     /// <summary>
-    /// Saves a given image buffer to a target path.
+    /// Saves a given image buffer to a target path, as a PNG image.
     /// </summary>
     /// <param name="filename">The path to save the image to.</param>
     /// <param name="width">The image width.</param>
@@ -44,20 +37,43 @@ internal static class ImageHelper
     /// <param name="buffer">The image pixel buffer.</param>
     public static unsafe void SaveBitmapToFile(string filename, uint width, uint height, uint strideInBytes, byte* buffer)
     {
-        byte[] pixelData = ArrayPool<byte>.Shared.Rent((int)width * (int)height * sizeof(Bgra32));
+        using ComPtr<IWICImagingFactory2> wicImagingFactory2 = default;
+        using ComPtr<IWICStream> wicStream = default;
+        using ComPtr<IWICBitmapEncoder> wicBitmapEncoder = default;
+        using ComPtr<IWICBitmapFrameEncode> wicBitmapFrameEncode = default;
 
-        for (int i = 0; i < (int)height; i++)
+        Guid wicImagingFactory2Clsid = CLSID.CLSID_WICImagingFactory2;
+
+        Windows.CoCreateInstance(
+            rclsid: &wicImagingFactory2Clsid,
+            pUnkOuter: null,
+            dwClsContext: (uint)CLSCTX.CLSCTX_INPROC_SERVER,
+            riid: Windows.__uuidof<IWICImagingFactory2>(),
+            ppv: (void**)wicImagingFactory2.GetAddressOf()).Assert();
+
+        wicImagingFactory2.Get()->CreateStream(wicStream.GetAddressOf()).Assert();
+
+        fixed (char* p = filename)
         {
-            ReadOnlySpan<byte> source = new(buffer + (i * (int)strideInBytes), (int)width * sizeof(Bgra32));
-
-            source.CopyTo(pixelData.AsSpan(i * (int)width * sizeof(Bgra32)));
+            wicStream.Get()->InitializeFromFilename(p, Windows.GENERIC_WRITE).Assert();
         }
 
-        using (Image<Bgra32> image = Image.WrapMemory<Bgra32>(pixelData, (int)width, (int)height))
-        {
-            image.Save(filename);
-        }
+        Guid containerFormat = GUID.GUID_ContainerFormatPng;
 
-        ArrayPool<byte>.Shared.Return(pixelData);
+        wicImagingFactory2.Get()->CreateEncoder(&containerFormat, null, wicBitmapEncoder.GetAddressOf()).Assert();
+
+        wicBitmapEncoder.Get()->Initialize((IStream*)wicStream.Get(), WICBitmapEncoderCacheOption.WICBitmapEncoderNoCache).Assert();
+        wicBitmapEncoder.Get()->CreateNewFrame(wicBitmapFrameEncode.GetAddressOf(), null).Assert();
+
+        // The buffers from D2D use premultiplied alpha, but the reference images store the same raw values as if they
+        // were using straight alpha. So the same is done here, to avoid WIC doing any conversions on the pixel values.
+        Guid pixelFormat = GUID.GUID_WICPixelFormat32bppBGRA;
+
+        wicBitmapFrameEncode.Get()->Initialize(null).Assert();
+        wicBitmapFrameEncode.Get()->SetSize(width, height).Assert();
+        wicBitmapFrameEncode.Get()->SetPixelFormat(&pixelFormat).Assert();
+        wicBitmapFrameEncode.Get()->WritePixels(height, strideInBytes, strideInBytes * height, buffer).Assert();
+        wicBitmapFrameEncode.Get()->Commit().Assert();
+        wicBitmapEncoder.Get()->Commit().Assert();
     }
 }

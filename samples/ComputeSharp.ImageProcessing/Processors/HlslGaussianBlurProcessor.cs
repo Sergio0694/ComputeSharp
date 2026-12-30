@@ -1,91 +1,145 @@
 using System;
 using System.Runtime.CompilerServices;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing.Processors;
-using ImageSharpRgba32 = SixLabors.ImageSharp.PixelFormats.Rgba32;
-
-#pragma warning disable IDE0290
 
 namespace ComputeSharp.BokehBlur.Processors;
 
 /// <summary>
-/// Defines Gaussian blur by a (Sigma, Radius) pair.
+/// Applies gaussian blur processing to a texture.
 /// </summary>
-public sealed partial class HlslGaussianBlurProcessor : IImageProcessor
+/// <param name="radius">The radius value representing the size of the area to sample.</param>
+public sealed partial class HlslGaussianBlurProcessor(int radius)
 {
     /// <summary>
-    /// The default value for <see cref="Sigma"/>.
+    /// The 1D kernel to apply.
     /// </summary>
-    public const float DefaultSigma = 3f;
+    private readonly float[] kernel = CreateGaussianBlurKernel((radius * 2) + 1, radius / 3F);
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="HlslGaussianBlurProcessor"/> class.
+    /// Creates a 1 dimensional Gaussian kernel using the Gaussian G(x) function.
     /// </summary>
-    public HlslGaussianBlurProcessor()
-        : this(GraphicsDevice.GetDefault(), DefaultSigma, 9)
+    private static float[] CreateGaussianBlurKernel(int size, float weight)
     {
-    }
+        float[] kernel = new float[size];
+        ref float rKernel = ref kernel[0];
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="HlslGaussianBlurProcessor"/> class.
-    /// </summary>
-    /// <param name="radius">The radius value representing the size of the area to sample.</param>
-    public HlslGaussianBlurProcessor(int radius)
-        : this(GraphicsDevice.GetDefault(), radius / 3F, radius)
-    {
-    }
+        float sum = 0F;
+        float midpoint = (size - 1) / 2F;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="HlslGaussianBlurProcessor"/> class.
-    /// </summary>
-    /// <param name="device">The <see cref="GraphicsDevice"/> associated with the current instance.</param>
-    /// <param name="radius">The radius value representing the size of the area to sample.</param>
-    public HlslGaussianBlurProcessor(GraphicsDevice device, int radius)
-        : this(device, radius / 3F, radius)
-    {
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="HlslGaussianBlurProcessor"/> class.
-    /// </summary>
-    /// <param name="device">The <see cref="GraphicsDevice"/> associated with the current instance.</param>
-    /// <param name="sigma"> The sigma value representing the weight of the blur. </param>
-    /// <param name="radius">The radius value representing the size of the area to sample (this should be at least twice the sigma value)</param>
-    public HlslGaussianBlurProcessor(GraphicsDevice device, float sigma, int radius)
-    {
-        this.graphicsDevice = device;
-
-        Sigma = sigma;
-        Radius = radius;
-    }
-
-    /// <summary>
-    /// The <see cref="GraphicsDevice"/> instance in use.
-    /// </summary>
-    private readonly GraphicsDevice graphicsDevice;
-
-    /// <summary>
-    /// Gets the sigma value representing the weight of the blur.
-    /// </summary>
-    public float Sigma { get; }
-
-    /// <summary>
-    /// Gets the radius defining the size of the area to sample.
-    /// </summary>
-    public int Radius { get; }
-
-    /// <inheritdoc />
-    public IImageProcessor<TPixel> CreatePixelSpecificProcessor<TPixel>(Configuration configuration, Image<TPixel> source, Rectangle sourceRectangle)
-        where TPixel : unmanaged, IPixel<TPixel>
-    {
-        if (typeof(TPixel) != typeof(ImageSharpRgba32))
+        for (int i = 0; i < size; i++)
         {
-            throw new NotSupportedException("This processor only supports the RGBA32 pixel format.");
+            float x = i - midpoint;
+            float gx = Gaussian(x, weight);
+            sum += gx;
+            Unsafe.Add(ref rKernel, i) = gx;
         }
 
-        Implementation processor = new(this, configuration, Unsafe.As<Image<ImageSharpRgba32>>(source), sourceRectangle);
+        // Normalize kernel so that the sum of all weights equals 1
+        for (int i = 0; i < size; i++)
+        {
+            Unsafe.Add(ref rKernel, i) /= sum;
+        }
 
-        return Unsafe.As<IImageProcessor<TPixel>>(processor);
+        return kernel;
+    }
+
+    /// <summary>
+    /// Implementation of 1D Gaussian G(x) function.
+    /// </summary>
+    /// <param name="x">The x provided to G(x)</param>
+    /// <param name="sigma">The spread of the blur.</param>
+    /// <returns>The Gaussian G(x)</returns>
+    private static float Gaussian(float x, float sigma)
+    {
+        const float Numerator = 1.0f;
+        float denominator = (float)(Math.Sqrt(2 * Math.PI) * sigma);
+
+        float exponentNumerator = -x * x;
+        float exponentDenominator = 2 * sigma * sigma;
+
+        float left = Numerator / denominator;
+        float right = (float)Math.Exp(exponentNumerator / exponentDenominator);
+
+        return left * right;
+    }
+
+    /// <summary>
+    /// Applies the effect to a given texture, in place.
+    /// </summary>
+    /// <param name="texture">The texture to process.</param>
+    public void Apply(ReadWriteTexture2D<Rgba32, float4> texture)
+    {
+        GraphicsDevice device = texture.GraphicsDevice;
+
+        using ReadWriteTexture2D<Rgba32, float4> firstPassTexture = device.AllocateReadWriteTexture2D<Rgba32, float4>(texture.Width, texture.Height);
+        using ReadOnlyBuffer<float> kernelBuffer = device.AllocateReadOnlyBuffer(this.kernel);
+        using ComputeContext context = device.CreateComputeContext();
+
+        context.For<VerticalConvolutionProcessor>(texture.Width, texture.Height, new(texture, firstPassTexture, kernelBuffer));
+        context.Barrier(firstPassTexture);
+        context.For<HorizontalConvolutionProcessor>(texture.Width, texture.Height, new(firstPassTexture, texture, kernelBuffer));
+    }
+
+    /// <summary>
+    /// Kernel for the vertical convolution pass.
+    /// </summary>
+    [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
+    [GeneratedComputeShaderDescriptor]
+    internal readonly partial struct VerticalConvolutionProcessor(
+        IReadWriteNormalizedTexture2D<float4> source,
+        IReadWriteNormalizedTexture2D<float4> target,
+        ReadOnlyBuffer<float> kernel) : IComputeShader
+    {
+        /// <inheritdoc/>
+        public void Execute()
+        {
+            float4 result = float4.Zero;
+            int maxY = source.Height - 1;
+            int maxX = source.Width - 1;
+            int kernelLength = kernel.Length;
+            int radiusY = kernelLength >> 1;
+
+            for (int i = 0; i < kernelLength; i++)
+            {
+                int offsetY = Hlsl.Clamp(ThreadIds.Y + i - radiusY, 0, maxY);
+                int offsetX = Hlsl.Clamp(ThreadIds.X, 0, maxX);
+                float4 color = source[offsetX, offsetY];
+
+                result += kernel[i] * color;
+            }
+
+            target[ThreadIds.XY] = result;
+        }
+    }
+
+    /// <summary>
+    /// Kernel for the horizontal convolution pass.
+    /// </summary>
+    [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
+    [GeneratedComputeShaderDescriptor]
+    internal readonly partial struct HorizontalConvolutionProcessor(
+        IReadWriteNormalizedTexture2D<float4> source,
+        IReadWriteNormalizedTexture2D<float4> target,
+        ReadOnlyBuffer<float> kernel) : IComputeShader
+    {
+        /// <inheritdoc/>
+        public void Execute()
+        {
+            float4 result = float4.Zero;
+            int maxY = source.Height - 1;
+            int maxX = source.Width - 1;
+            int kernelLength = kernel.Length;
+            int radiusX = kernelLength >> 1;
+            int offsetY = Hlsl.Clamp(ThreadIds.Y, 0, maxY);
+
+            for (int i = 0; i < kernelLength; i++)
+            {
+                int offsetX = Hlsl.Clamp(ThreadIds.X + i - radiusX, 0, maxX);
+                float4 color = source[offsetX, offsetY];
+
+                result += kernel[i] * color;
+            }
+
+            target[ThreadIds.XY] = result;
+        }
     }
 }

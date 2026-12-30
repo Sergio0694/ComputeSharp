@@ -2,14 +2,11 @@ using System;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
-using CommunityToolkit.HighPerformance;
 using ComputeSharp.Resources;
 using ComputeSharp.Tests.Attributes;
 using ComputeSharp.Tests.Extensions;
 using ComputeSharp.Tests.Helpers;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using SixLabors.ImageSharp;
-using ImageSharpRgba32 = SixLabors.ImageSharp.PixelFormats.Rgba32;
 
 namespace ComputeSharp.Tests;
 
@@ -60,15 +57,10 @@ partial class Texture1DTests
         string imagingPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
         string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
 
-        using Image<ImageSharpRgba32> original = Image.Load<ImageSharpRgba32>(Path.Combine(imagingPath, "city.jpg"));
-        using Image<ImageSharpRgba32> sampled = Image.Load<ImageSharpRgba32>(Path.Combine(assetsPath, "CityAfter1024x1024Sampling.png"));
+        Image original = Image.LoadAsRgba32(Path.Combine(imagingPath, "city.jpg"));
+        Image sampled = Image.LoadAsRgba32(Path.Combine(assetsPath, "CityAfter1024x1024Sampling.png"));
 
-        if (!original.DangerousTryGetSinglePixelMemory(out Memory<ImageSharpRgba32> originalMemory))
-        {
-            Assert.Inconclusive();
-        }
-
-        Span<Rgba32> row = MemoryMarshal.Cast<ImageSharpRgba32, Rgba32>(originalMemory.Span.Slice(0, original.Width));
+        Span<Rgba32> row = MemoryMarshal.Cast<byte, Rgba32>(original.Pixels.AsSpan(0, original.Stride));
 
         using ReadOnlyTexture1D<Rgba32, float4> source = device.Get().AllocateReadOnlyTexture1D<Rgba32, float4>(row);
         using ReadWriteTexture1D<Rgba32, float4> destination = device.Get().AllocateReadWriteTexture1D<Rgba32, float4>(sampled.Width);
@@ -77,13 +69,8 @@ partial class Texture1DTests
 
         Rgba32[] processed = destination.ToArray();
 
-        if (!sampled.DangerousTryGetSinglePixelMemory(out Memory<ImageSharpRgba32> sampledMemory))
-        {
-            Assert.Inconclusive();
-        }
-
-        using Image<ImageSharpRgba32> sampledRow = Image.WrapMemory(sampledMemory.Slice(0, sampled.Width), sampled.Width, 1);
-        using Image<ImageSharpRgba32> processedRow = Image.WrapMemory(processed.AsMemory().Cast<Rgba32, ImageSharpRgba32>(), sampled.Width, 1);
+        Image sampledRow = new(sampled.Pixels[..sampled.Stride], sampled.Width, 1);
+        Image processedRow = new(MemoryMarshal.AsBytes(processed.AsSpan()).ToArray(), sampled.Width, 1);
 
         TolerantImageComparer.AssertEqual(sampledRow, processedRow, 0.0000017f);
     }

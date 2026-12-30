@@ -1,63 +1,45 @@
 using System;
 using System.Runtime.InteropServices;
 using ComputeSharp.Resources;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using ComputeSharp.Tests.Helpers;
 
 namespace ComputeSharp.Tests.Extensions;
 
 /// <summary>
 /// A helper class for loading images into resources.
 /// </summary>
-public static class ImagingExtensions
+internal static class ImagingExtensions
 {
     /// <summary>
-    /// Creates a new <see cref="Image{TPixel}"/> instance with the specified texture data.
+    /// Creates a new <see cref="Image"/> instance with the specified texture data.
     /// </summary>
-    /// <typeparam name="TFrom">The input pixel format used in the texture.</typeparam>
-    /// <typeparam name="TTo">The target pixel format for the returned image.</typeparam>
+    /// <typeparam name="T">The pixel format used in the texture.</typeparam>
     /// <param name="texture">The source <see cref="Texture2D{T}"/> instance to read data from.</param>
     /// <returns>An image with the data from the input texture.</returns>
-    public static unsafe Image<TTo> ToImage<TFrom, TTo>(this Texture2D<TFrom> texture)
-        where TFrom : unmanaged
-        where TTo : unmanaged, IPixel<TTo>
+    public static unsafe Image ToImage<T>(this Texture2D<T> texture)
+        where T : unmanaged
     {
-        ArgumentOutOfRangeException.ThrowIfNotEqual(sizeof(TTo), sizeof(TFrom), nameof(TTo));
+        byte[] pixels = new byte[texture.Width * texture.Height * sizeof(T)];
 
-        Image<TTo> image = new(texture.Width, texture.Height);
+        texture.CopyTo(MemoryMarshal.Cast<byte, T>(pixels.AsSpan()));
 
-        Assert.IsTrue(image.DangerousTryGetSinglePixelMemory(out Memory<TTo> memory));
-
-        Span<TFrom> pixels = MemoryMarshal.Cast<TTo, TFrom>(memory.Span);
-
-        texture.CopyTo(pixels);
-
-        return image;
+        return new(pixels, texture.Width, texture.Height);
     }
 
     /// <summary>
-    /// Creates a new <see cref="Image{TPixel}"/> instance with the specified texture data.
+    /// Creates a new <see cref="Image"/> instance with the specified texture data.
     /// </summary>
-    /// <typeparam name="TFrom">The input pixel format used in the texture.</typeparam>
-    /// <typeparam name="TTo">The target pixel format for the returned image.</typeparam>
+    /// <typeparam name="T">The pixel format used in the texture.</typeparam>
     /// <param name="texture">The source <see cref="Texture3D{T}"/> instance to read data from.</param>
     /// <param name="depth">The depth layer to read the image from.</param>
     /// <returns>An image with the data from the input texture at a specified depth layer.</returns>
-    public static unsafe Image<TTo> ToImage<TFrom, TTo>(this Texture3D<TFrom> texture, int depth)
-        where TFrom : unmanaged
-        where TTo : unmanaged, IPixel<TTo>
+    public static unsafe Image ToImage<T>(this Texture3D<T> texture, int depth)
+        where T : unmanaged
     {
-        ArgumentOutOfRangeException.ThrowIfNotEqual(sizeof(TTo), sizeof(TFrom), nameof(TTo));
+        byte[] pixels = new byte[texture.Width * texture.Height * sizeof(T)];
 
-        Image<TTo> image = new(texture.Width, texture.Height);
+        texture.CopyTo(MemoryMarshal.Cast<byte, T>(pixels.AsSpan()), 0, 0, depth, texture.Width, texture.Height, 1);
 
-        Assert.IsTrue(image.DangerousTryGetSinglePixelMemory(out Memory<TTo> memory));
-
-        Span<TFrom> pixels = MemoryMarshal.Cast<TTo, TFrom>(memory.Span);
-
-        texture.CopyTo(pixels, 0, 0, depth, texture.Width, texture.Height, 1);
-
-        return image;
+        return new(pixels, texture.Width, texture.Height);
     }
 }
