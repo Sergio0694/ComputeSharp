@@ -57,7 +57,7 @@ public partial class ComputeContextTests
 
             foreach (byte value in array.AsSpan().AsBytes())
             {
-                Assert.AreEqual(value, 0);
+                Assert.AreEqual(0, value);
             }
         }
 
@@ -110,7 +110,7 @@ public partial class ComputeContextTests
 
             foreach (byte value in array.AsSpan().AsBytes())
             {
-                Assert.AreEqual(value, 0);
+                Assert.AreEqual(0, value);
             }
         }
 
@@ -163,7 +163,7 @@ public partial class ComputeContextTests
 
             foreach (byte value in array.AsSpan().AsBytes())
             {
-                Assert.AreEqual(value, 0);
+                Assert.AreEqual(0, value);
             }
         }
 
@@ -205,7 +205,7 @@ public partial class ComputeContextTests
 
             foreach (byte value in array.AsSpan().AsBytes())
             {
-                Assert.AreEqual(value, 0);
+                Assert.AreEqual(0, value);
             }
         }
 
@@ -247,7 +247,7 @@ public partial class ComputeContextTests
 
             foreach (byte value in array.AsSpan().AsBytes())
             {
-                Assert.AreEqual(value, 0);
+                Assert.AreEqual(0, value);
             }
         }
 
@@ -289,7 +289,7 @@ public partial class ComputeContextTests
 
             foreach (byte value in array.AsSpan().AsBytes())
             {
-                Assert.AreEqual(value, 0);
+                Assert.AreEqual(0, value);
             }
         }
 
@@ -331,7 +331,7 @@ public partial class ComputeContextTests
 
             foreach (byte value in array.AsSpan().AsBytes())
             {
-                Assert.AreEqual(value, 0);
+                Assert.AreEqual(0, value);
             }
         }
 
@@ -587,10 +587,10 @@ public partial class ComputeContextTests
 
         foreach (Rgba32 pixel in result)
         {
-            Assert.AreEqual(pixel.R, 56);
-            Assert.AreEqual(pixel.G, 112);
-            Assert.AreEqual(pixel.B, 168);
-            Assert.AreEqual(pixel.A, 224);
+            Assert.AreEqual(56, pixel.R);
+            Assert.AreEqual(112, pixel.G);
+            Assert.AreEqual(168, pixel.B);
+            Assert.AreEqual(224, pixel.A);
         }
     }
 
@@ -632,10 +632,10 @@ public partial class ComputeContextTests
 
             foreach (Rgba32 pixel in result)
             {
-                Assert.AreEqual(pixel.R, 56);
-                Assert.AreEqual(pixel.G, 112);
-                Assert.AreEqual(pixel.B, 168);
-                Assert.AreEqual(pixel.A, 224);
+                Assert.AreEqual(56, pixel.R);
+                Assert.AreEqual(112, pixel.G);
+                Assert.AreEqual(168, pixel.B);
+                Assert.AreEqual(224, pixel.A);
             }
         }
     }
@@ -714,10 +714,10 @@ public partial class ComputeContextTests
 
                 foreach (Rgba32 pixel in result)
                 {
-                    Assert.AreEqual(pixel.R, 56);
-                    Assert.AreEqual(pixel.G, 112);
-                    Assert.AreEqual(pixel.B, 168);
-                    Assert.AreEqual(pixel.A, 224);
+                    Assert.AreEqual(56, pixel.R);
+                    Assert.AreEqual(112, pixel.G);
+                    Assert.AreEqual(168, pixel.B);
+                    Assert.AreEqual(224, pixel.A);
                 }
             }
         }

@@ -23,12 +23,12 @@ public partial class TransferTexture3DTests
         using TransferTexture3D<float> texture = device.Get().AllocateTransferTexture3D<float>(textureType, 128, 256, 32, allocationMode);
 
         Assert.IsNotNull(texture);
-        Assert.AreEqual(texture.Width, 128);
-        Assert.AreEqual(texture.Height, 256);
-        Assert.AreEqual(texture.Depth, 32);
-        Assert.AreEqual(texture.View.Width, 128);
-        Assert.AreEqual(texture.View.Height, 256);
-        Assert.AreEqual(texture.View.Depth, 32);
+        Assert.AreEqual(128, texture.Width);
+        Assert.AreEqual(256, texture.Height);
+        Assert.AreEqual(32, texture.Depth);
+        Assert.AreEqual(128, texture.View.Width);
+        Assert.AreEqual(256, texture.View.Height);
+        Assert.AreEqual(32, texture.View.Depth);
         Assert.AreSame(texture.GraphicsDevice, device.Get());
 
         if (allocationMode == AllocationMode.Clear)
@@ -39,7 +39,7 @@ public partial class TransferTexture3DTests
                 {
                     foreach (float x in texture.View.GetRowSpan(y, z))
                     {
-                        Assert.AreEqual(x, 0f);
+                        Assert.AreEqual(0f, x);
                     }
                 }
             }
@@ -171,9 +171,9 @@ public partial class TransferTexture3DTests
 
         readOnlyTexture3D.CopyTo(readBackTexture3D);
 
-        Assert.AreEqual(readBackTexture3D.Width, 256);
-        Assert.AreEqual(readBackTexture3D.Height, 256);
-        Assert.AreEqual(readBackTexture3D.Depth, 16);
+        Assert.AreEqual(256, readBackTexture3D.Width);
+        Assert.AreEqual(256, readBackTexture3D.Height);
+        Assert.AreEqual(16, readBackTexture3D.Depth);
 
         fixed (int* p = source)
         {

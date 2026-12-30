@@ -33,7 +33,7 @@ public partial class BufferTests
         {
             foreach (float x in buffer.ToArray())
             {
-                Assert.AreEqual(x, 0f);
+                Assert.AreEqual(0f, x);
             }
         }
     }

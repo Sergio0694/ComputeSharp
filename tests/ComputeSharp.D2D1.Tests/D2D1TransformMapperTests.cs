@@ -113,7 +113,7 @@ public partial class D2D1TransformMapperTests
 
         HRESULT hresult = unknown.CopyTo(&uuidOfTransformMapperInternal, (void**)transformMapperInternal.GetAddressOf());
 
-        Assert.AreEqual((int)hresult, S.S_OK);
+        Assert.AreEqual(S.S_OK, (int)hresult);
         Assert.IsTrue(transformMapperInternal.Get() is not null);
 
         IntPtr handlePtr;
@@ -123,7 +123,7 @@ public partial class D2D1TransformMapperTests
             transformMapperInternal.Get(),
             (void**)&handlePtr);
 
-        Assert.AreEqual((int)hresult, S.S_OK);
+        Assert.AreEqual(S.S_OK, (int)hresult);
 
         GCHandle handle = GCHandle.FromIntPtr(handlePtr);
 
@@ -257,8 +257,8 @@ public partial class D2D1TransformMapperTests
         {
             ShaderWithDispatchArea shader = drawInfoUpdateContext.GetConstantBuffer();
 
-            Assert.AreEqual(shader.Width, this.ExpectedWidth);
-            Assert.AreEqual(shader.Height, this.ExpectedHeight);
+            Assert.AreEqual(this.ExpectedWidth, shader.Width);
+            Assert.AreEqual(this.ExpectedHeight, shader.Height);
 
             shader = new ShaderWithDispatchArea(inputs[0].Width, inputs[0].Height);
 

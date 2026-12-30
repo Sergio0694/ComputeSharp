@@ -451,7 +451,7 @@ public partial class PixelShaderEffectTests
         }
         catch (Exception e)
         {
-            Assert.AreEqual(e.HResult, D2DERR.D2DERR_WRONG_FACTORY);
+            Assert.AreEqual(D2DERR.D2DERR_WRONG_FACTORY, e.HResult);
         }
     }
 

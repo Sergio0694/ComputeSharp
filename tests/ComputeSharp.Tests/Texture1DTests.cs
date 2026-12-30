@@ -21,14 +21,14 @@ public partial class Texture1DTests
         using Texture1D<float> texture = device.Get().AllocateTexture1D<float>(textureType, 128, allocationMode);
 
         Assert.IsNotNull(texture);
-        Assert.AreEqual(texture.Width, 128);
+        Assert.AreEqual(128, texture.Width);
         Assert.AreSame(texture.GraphicsDevice, device.Get());
 
         if (allocationMode == AllocationMode.Clear)
         {
             foreach (float x in texture.ToArray())
             {
-                Assert.AreEqual(x, 0f);
+                Assert.AreEqual(0f, x);
             }
         }
     }
@@ -58,7 +58,7 @@ public partial class Texture1DTests
         using Texture1D<float> texture = device.Get().AllocateTexture1D(textureType, data);
 
         Assert.IsNotNull(texture);
-        Assert.AreEqual(texture.Width, 128);
+        Assert.AreEqual(128, texture.Width);
         Assert.AreSame(texture.GraphicsDevice, device.Get());
 
         float[] result = texture.ToArray();

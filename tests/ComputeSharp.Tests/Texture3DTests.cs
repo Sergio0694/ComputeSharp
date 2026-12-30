@@ -23,16 +23,16 @@ public partial class Texture3DTests
         using Texture3D<float> texture = device.Get().AllocateTexture3D<float>(textureType, 64, 64, 12, allocationMode);
 
         Assert.IsNotNull(texture);
-        Assert.AreEqual(texture.Width, 64);
-        Assert.AreEqual(texture.Height, 64);
-        Assert.AreEqual(texture.Depth, 12);
+        Assert.AreEqual(64, texture.Width);
+        Assert.AreEqual(64, texture.Height);
+        Assert.AreEqual(12, texture.Depth);
         Assert.AreSame(texture.GraphicsDevice, device.Get());
 
         if (allocationMode == AllocationMode.Clear)
         {
             foreach (float x in texture.ToArray())
             {
-                Assert.AreEqual(x, 0f);
+                Assert.AreEqual(0f, x);
             }
         }
     }

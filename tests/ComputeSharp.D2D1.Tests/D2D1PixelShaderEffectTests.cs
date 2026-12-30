@@ -235,10 +235,10 @@ public partial class D2D1PixelShaderEffectTests
     [TestMethod]
     public unsafe void DefaultEffectMetadata_MatchesValue()
     {
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithDefaultEffectDisplayName>(), null);
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithDefaultEffectDisplayName>(), null);
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithDefaultEffectDisplayName>(), null);
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithDefaultEffectDisplayName>(), null);
+        Assert.AreEqual(null, D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithDefaultEffectDisplayName>());
+        Assert.AreEqual(null, D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithDefaultEffectDisplayName>());
+        Assert.AreEqual(null, D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithDefaultEffectDisplayName>());
+        Assert.AreEqual(null, D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithDefaultEffectDisplayName>());
     }
 
     [D2DInputCount(0)]
@@ -254,10 +254,10 @@ public partial class D2D1PixelShaderEffectTests
     [TestMethod]
     public unsafe void ExplicitEffectMetadata1_MatchesValue()
     {
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithExplicitEffectDisplayName1>(), "Fancy blur");
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectDescription<ShaderWithExplicitEffectDisplayName1>(), null);
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectCategory<ShaderWithExplicitEffectDisplayName1>(), null);
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectAuthor<ShaderWithExplicitEffectDisplayName1>(), null);
+        Assert.AreEqual("Fancy blur", D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithExplicitEffectDisplayName1>());
+        Assert.AreEqual(null, D2D1PixelShaderEffect.GetEffectDescription<ShaderWithExplicitEffectDisplayName1>());
+        Assert.AreEqual(null, D2D1PixelShaderEffect.GetEffectCategory<ShaderWithExplicitEffectDisplayName1>());
+        Assert.AreEqual(null, D2D1PixelShaderEffect.GetEffectAuthor<ShaderWithExplicitEffectDisplayName1>());
     }
 
     [D2DInputCount(0)]
@@ -274,10 +274,10 @@ public partial class D2D1PixelShaderEffectTests
     [TestMethod]
     public unsafe void ExplicitEffectMetadata2_MatchesValue()
     {
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithExplicitEffectDisplayName2>(), "Fancy&quot;&lt;");
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectDescription<ShaderWithExplicitEffectDisplayName2>(), "A test effect with some custom metadata");
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectCategory<ShaderWithExplicitEffectDisplayName2>(), "Test effects!");
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectAuthor<ShaderWithExplicitEffectDisplayName2>(), "Bob Ross");
+        Assert.AreEqual("Fancy&quot;&lt;", D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithExplicitEffectDisplayName2>());
+        Assert.AreEqual("A test effect with some custom metadata", D2D1PixelShaderEffect.GetEffectDescription<ShaderWithExplicitEffectDisplayName2>());
+        Assert.AreEqual("Test effects!", D2D1PixelShaderEffect.GetEffectCategory<ShaderWithExplicitEffectDisplayName2>());
+        Assert.AreEqual("Bob Ross", D2D1PixelShaderEffect.GetEffectAuthor<ShaderWithExplicitEffectDisplayName2>());
     }
 
     [D2DInputCount(0)]

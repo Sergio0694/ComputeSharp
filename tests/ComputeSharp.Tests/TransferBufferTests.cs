@@ -23,9 +23,9 @@ public partial class TransferBufferTests
         using TransferBuffer<float> buffer = device.Get().AllocateTransferBuffer<float>(bufferType, 128, allocationMode);
 
         Assert.IsNotNull(buffer);
-        Assert.AreEqual(buffer.Length, 128);
-        Assert.AreEqual(buffer.Memory.Length, 128);
-        Assert.AreEqual(buffer.Span.Length, 128);
+        Assert.AreEqual(128, buffer.Length);
+        Assert.AreEqual(128, buffer.Memory.Length);
+        Assert.AreEqual(128, buffer.Span.Length);
         Assert.IsTrue(Unsafe.AreSame(ref buffer.Memory.Span[0], ref buffer.Span[0]));
         Assert.IsTrue(Unsafe.AreSame(ref *(float*)buffer.Memory.Pin().Pointer, ref buffer.Span[0]));
         Assert.AreSame(buffer.GraphicsDevice, device.Get());
@@ -34,7 +34,7 @@ public partial class TransferBufferTests
         {
             foreach (float x in buffer.Span)
             {
-                Assert.AreEqual(x, 0f);
+                Assert.AreEqual(0f, x);
             }
         }
     }

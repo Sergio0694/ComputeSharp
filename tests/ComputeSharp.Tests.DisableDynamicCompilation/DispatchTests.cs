@@ -68,8 +68,8 @@ public partial class DispatchTests
                 // about validating the shader runs anyway, the actual accuracy is tested in other shader tests.
                 Assert.IsTrue(Math.Abs(r - pixel.R) <= 1);
                 Assert.IsTrue(Math.Abs(g - pixel.G) <= 1);
-                Assert.AreEqual(pixel.B, b);
-                Assert.AreEqual(pixel.A, a);
+                Assert.AreEqual(b, pixel.B);
+                Assert.AreEqual(a, pixel.A);
             }
         }
     }

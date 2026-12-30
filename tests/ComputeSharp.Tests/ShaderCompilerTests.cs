@@ -313,8 +313,8 @@ namespace ComputeSharp.Tests
         {
             ShaderInfo info = ReflectionServices.GetShaderInfo<StatelessPixelShader, float4>();
 
-            Assert.AreEqual(info.TextureStoreInstructionCount, 1u);
-            Assert.AreEqual(info.BoundResourceCount, 2u);
+            Assert.AreEqual(1u, info.TextureStoreInstructionCount);
+            Assert.AreEqual(2u, info.BoundResourceCount);
             Assert.AreEqual("""
                 #define __GroupSize__get_X 8
                 #define __GroupSize__get_Y 8

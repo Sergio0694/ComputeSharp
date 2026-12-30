@@ -32,7 +32,7 @@ partial class Texture1DTests
             using Texture1D<T> texture = device.Get().AllocateTexture1D<T, TPixel>(textureType, 128);
 
             Assert.IsNotNull(texture);
-            Assert.AreEqual(texture.Width, 128);
+            Assert.AreEqual(128, texture.Width);
             Assert.AreSame(texture.GraphicsDevice, device.Get());
 
             if (textureType == typeof(ReadOnlyTexture1D<,>))

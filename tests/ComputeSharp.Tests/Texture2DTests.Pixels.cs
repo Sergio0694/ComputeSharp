@@ -31,8 +31,8 @@ partial class Texture2DTests
             using Texture2D<T> texture = device.Get().AllocateTexture2D<T, TPixel>(textureType, 128, 128);
 
             Assert.IsNotNull(texture);
-            Assert.AreEqual(texture.Width, 128);
-            Assert.AreEqual(texture.Height, 128);
+            Assert.AreEqual(128, texture.Width);
+            Assert.AreEqual(128, texture.Height);
             Assert.AreSame(texture.GraphicsDevice, device.Get());
 
             if (textureType == typeof(ReadOnlyTexture2D<,>))

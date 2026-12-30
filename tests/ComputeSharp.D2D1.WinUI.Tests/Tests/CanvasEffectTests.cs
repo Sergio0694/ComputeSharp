@@ -31,9 +31,9 @@ public partial class CanvasEffectTests
                 drawingSession.DrawImage(effect);
             }
 
-            Assert.AreEqual(effect.NumberOfBuildEffectGraphCalls, 1);
-            Assert.AreEqual(effect.NumberOfConfigureEffectGraphCalls, 1);
-            Assert.AreEqual(effect.NumberOfDisposeCalls, 0);
+            Assert.AreEqual(1, effect.NumberOfBuildEffectGraphCalls);
+            Assert.AreEqual(1, effect.NumberOfConfigureEffectGraphCalls);
+            Assert.AreEqual(0, effect.NumberOfDisposeCalls);
 
             effect.Value = 42;
 
@@ -43,9 +43,9 @@ public partial class CanvasEffectTests
                 drawingSession.DrawImage(effect);
             }
 
-            Assert.AreEqual(effect.NumberOfBuildEffectGraphCalls, 1);
-            Assert.AreEqual(effect.NumberOfConfigureEffectGraphCalls, 2);
-            Assert.AreEqual(effect.NumberOfDisposeCalls, 0);
+            Assert.AreEqual(1, effect.NumberOfBuildEffectGraphCalls);
+            Assert.AreEqual(2, effect.NumberOfConfigureEffectGraphCalls);
+            Assert.AreEqual(0, effect.NumberOfDisposeCalls);
 
             effect.ValueWithReload = 123;
 
@@ -55,15 +55,15 @@ public partial class CanvasEffectTests
                 drawingSession.DrawImage(effect);
             }
 
-            Assert.AreEqual(effect.NumberOfBuildEffectGraphCalls, 2);
-            Assert.AreEqual(effect.NumberOfConfigureEffectGraphCalls, 3);
-            Assert.AreEqual(effect.NumberOfDisposeCalls, 0);
+            Assert.AreEqual(2, effect.NumberOfBuildEffectGraphCalls);
+            Assert.AreEqual(3, effect.NumberOfConfigureEffectGraphCalls);
+            Assert.AreEqual(0, effect.NumberOfDisposeCalls);
         }
         finally
         {
             effect.Dispose();
 
-            Assert.AreEqual(effect.NumberOfDisposeCalls, 1);
+            Assert.AreEqual(1, effect.NumberOfDisposeCalls);
         }
     }
 

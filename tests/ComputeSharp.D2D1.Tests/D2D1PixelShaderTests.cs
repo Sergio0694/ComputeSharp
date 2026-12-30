@@ -81,10 +81,10 @@ namespace ComputeSharp.D2D1.Tests
         [TestMethod]
         public void GetInputCount()
         {
-            Assert.AreEqual(D2D1PixelShader.GetInputCount<InvertEffect>(), 1);
-            Assert.AreEqual(D2D1PixelShader.GetInputCount<PixelateEffect>(), 1);
-            Assert.AreEqual(D2D1PixelShader.GetInputCount<ZonePlateEffect>(), 0);
-            Assert.AreEqual(D2D1PixelShader.GetInputCount<ShaderWithMultipleInputs>(), 7);
+            Assert.AreEqual(1, D2D1PixelShader.GetInputCount<InvertEffect>());
+            Assert.AreEqual(1, D2D1PixelShader.GetInputCount<PixelateEffect>());
+            Assert.AreEqual(0, D2D1PixelShader.GetInputCount<ZonePlateEffect>());
+            Assert.AreEqual(7, D2D1PixelShader.GetInputCount<ShaderWithMultipleInputs>());
         }
 
         [TestMethod]
@@ -143,19 +143,19 @@ namespace ComputeSharp.D2D1.Tests
         [TestMethod]
         public void GetOutputBufferPrecision()
         {
-            Assert.AreEqual(D2D1PixelShader.GetOutputBufferPrecision<ShaderWithMultipleInputs>(), D2D1BufferPrecision.Unknown);
-            Assert.AreEqual(D2D1PixelShader.GetOutputBufferPrecision<OnlyBufferPrecisionShader>(), D2D1BufferPrecision.UInt16Normalized);
-            Assert.AreEqual(D2D1PixelShader.GetOutputBufferPrecision<OnlyChannelDepthShader>(), D2D1BufferPrecision.Unknown);
-            Assert.AreEqual(D2D1PixelShader.GetOutputBufferPrecision<CustomBufferOutputShader>(), D2D1BufferPrecision.UInt8NormalizedSrgb);
+            Assert.AreEqual(D2D1BufferPrecision.Unknown, D2D1PixelShader.GetOutputBufferPrecision<ShaderWithMultipleInputs>());
+            Assert.AreEqual(D2D1BufferPrecision.UInt16Normalized, D2D1PixelShader.GetOutputBufferPrecision<OnlyBufferPrecisionShader>());
+            Assert.AreEqual(D2D1BufferPrecision.Unknown, D2D1PixelShader.GetOutputBufferPrecision<OnlyChannelDepthShader>());
+            Assert.AreEqual(D2D1BufferPrecision.UInt8NormalizedSrgb, D2D1PixelShader.GetOutputBufferPrecision<CustomBufferOutputShader>());
         }
 
         [TestMethod]
         public void GetOutputBufferChannelDepth()
         {
-            Assert.AreEqual(D2D1PixelShader.GetOutputBufferChannelDepth<ShaderWithMultipleInputs>(), D2D1ChannelDepth.Default);
-            Assert.AreEqual(D2D1PixelShader.GetOutputBufferChannelDepth<OnlyBufferPrecisionShader>(), D2D1ChannelDepth.Default);
-            Assert.AreEqual(D2D1PixelShader.GetOutputBufferChannelDepth<OnlyChannelDepthShader>(), D2D1ChannelDepth.Four);
-            Assert.AreEqual(D2D1PixelShader.GetOutputBufferChannelDepth<CustomBufferOutputShader>(), D2D1ChannelDepth.One);
+            Assert.AreEqual(D2D1ChannelDepth.Default, D2D1PixelShader.GetOutputBufferChannelDepth<ShaderWithMultipleInputs>());
+            Assert.AreEqual(D2D1ChannelDepth.Default, D2D1PixelShader.GetOutputBufferChannelDepth<OnlyBufferPrecisionShader>());
+            Assert.AreEqual(D2D1ChannelDepth.Four, D2D1PixelShader.GetOutputBufferChannelDepth<OnlyChannelDepthShader>());
+            Assert.AreEqual(D2D1ChannelDepth.One, D2D1PixelShader.GetOutputBufferChannelDepth<CustomBufferOutputShader>());
         }
 
         [D2DInputCount(0)]
@@ -204,17 +204,17 @@ namespace ComputeSharp.D2D1.Tests
         [TestMethod]
         public void GetInputDescriptions_Empty()
         {
-            Assert.AreEqual(D2D1PixelShader.GetInputDescriptions<CheckerboardClipEffect>().Length, 0);
-            Assert.AreEqual(D2D1PixelShader.GetInputDescriptions<InvertEffect>().Length, 0);
-            Assert.AreEqual(D2D1PixelShader.GetInputDescriptions<InvertWithThresholdEffect>().Length, 0);
-            Assert.AreEqual(D2D1PixelShader.GetInputDescriptions<PixelateEffect>().Length, 0);
-            Assert.AreEqual(D2D1PixelShader.GetInputDescriptions<ZonePlateEffect>().Length, 0);
+            Assert.AreEqual(0, D2D1PixelShader.GetInputDescriptions<CheckerboardClipEffect>().Length);
+            Assert.AreEqual(0, D2D1PixelShader.GetInputDescriptions<InvertEffect>().Length);
+            Assert.AreEqual(0, D2D1PixelShader.GetInputDescriptions<InvertWithThresholdEffect>().Length);
+            Assert.AreEqual(0, D2D1PixelShader.GetInputDescriptions<PixelateEffect>().Length);
+            Assert.AreEqual(0, D2D1PixelShader.GetInputDescriptions<ZonePlateEffect>().Length);
 
-            Assert.AreEqual(D2D1PixelShader.GetInputDescriptions<ShaderWithMultipleInputs>().Length, 0);
-            Assert.AreEqual(D2D1PixelShader.GetInputDescriptions<EmptyShader>().Length, 0);
-            Assert.AreEqual(D2D1PixelShader.GetInputDescriptions<OnlyBufferPrecisionShader>().Length, 0);
-            Assert.AreEqual(D2D1PixelShader.GetInputDescriptions<OnlyChannelDepthShader>().Length, 0);
-            Assert.AreEqual(D2D1PixelShader.GetInputDescriptions<CustomBufferOutputShader>().Length, 0);
+            Assert.AreEqual(0, D2D1PixelShader.GetInputDescriptions<ShaderWithMultipleInputs>().Length);
+            Assert.AreEqual(0, D2D1PixelShader.GetInputDescriptions<EmptyShader>().Length);
+            Assert.AreEqual(0, D2D1PixelShader.GetInputDescriptions<OnlyBufferPrecisionShader>().Length);
+            Assert.AreEqual(0, D2D1PixelShader.GetInputDescriptions<OnlyChannelDepthShader>().Length);
+            Assert.AreEqual(0, D2D1PixelShader.GetInputDescriptions<CustomBufferOutputShader>().Length);
         }
 
         [TestMethod]
@@ -222,29 +222,29 @@ namespace ComputeSharp.D2D1.Tests
         {
             ReadOnlyMemory<D2D1InputDescription> inputDescriptions = D2D1PixelShader.GetInputDescriptions<ShaderWithInputDescriptions>();
 
-            Assert.AreEqual(inputDescriptions.Length, 5);
+            Assert.AreEqual(5, inputDescriptions.Length);
 
             ReadOnlySpan<D2D1InputDescription> span = inputDescriptions.Span;
 
-            Assert.AreEqual(span[0].Index, 0);
-            Assert.AreEqual(span[0].Filter, D2D1Filter.MinPointMagLinearMipPoint);
-            Assert.AreEqual(span[0].LevelOfDetailCount, 0);
+            Assert.AreEqual(0, span[0].Index);
+            Assert.AreEqual(D2D1Filter.MinPointMagLinearMipPoint, span[0].Filter);
+            Assert.AreEqual(0, span[0].LevelOfDetailCount);
 
-            Assert.AreEqual(span[1].Index, 1);
-            Assert.AreEqual(span[1].Filter, D2D1Filter.Anisotropic);
-            Assert.AreEqual(span[1].LevelOfDetailCount, 0);
+            Assert.AreEqual(1, span[1].Index);
+            Assert.AreEqual(D2D1Filter.Anisotropic, span[1].Filter);
+            Assert.AreEqual(0, span[1].LevelOfDetailCount);
 
-            Assert.AreEqual(span[2].Index, 2);
-            Assert.AreEqual(span[2].Filter, D2D1Filter.MinLinearMagPointMinLinear);
-            Assert.AreEqual(span[2].LevelOfDetailCount, 4);
+            Assert.AreEqual(2, span[2].Index);
+            Assert.AreEqual(D2D1Filter.MinLinearMagPointMinLinear, span[2].Filter);
+            Assert.AreEqual(4, span[2].LevelOfDetailCount);
 
-            Assert.AreEqual(span[3].Index, 5);
-            Assert.AreEqual(span[3].Filter, D2D1Filter.MinMagPointMipLinear);
-            Assert.AreEqual(span[3].LevelOfDetailCount, 0);
+            Assert.AreEqual(5, span[3].Index);
+            Assert.AreEqual(D2D1Filter.MinMagPointMipLinear, span[3].Filter);
+            Assert.AreEqual(0, span[3].LevelOfDetailCount);
 
-            Assert.AreEqual(span[4].Index, 6);
-            Assert.AreEqual(span[4].Filter, D2D1Filter.MinPointMagMipLinear);
-            Assert.AreEqual(span[4].LevelOfDetailCount, 3);
+            Assert.AreEqual(6, span[4].Index);
+            Assert.AreEqual(D2D1Filter.MinPointMagMipLinear, span[4].Filter);
+            Assert.AreEqual(3, span[4].LevelOfDetailCount);
         }
 
         [D2DInputCount(7)]
@@ -271,17 +271,17 @@ namespace ComputeSharp.D2D1.Tests
         [TestMethod]
         public void GetResourceTextureDescriptions_Empty()
         {
-            Assert.AreEqual(D2D1PixelShader.GetResourceTextureDescriptions<CheckerboardClipEffect>().Length, 0);
-            Assert.AreEqual(D2D1PixelShader.GetResourceTextureDescriptions<InvertEffect>().Length, 0);
-            Assert.AreEqual(D2D1PixelShader.GetResourceTextureDescriptions<InvertWithThresholdEffect>().Length, 0);
-            Assert.AreEqual(D2D1PixelShader.GetResourceTextureDescriptions<PixelateEffect>().Length, 0);
-            Assert.AreEqual(D2D1PixelShader.GetResourceTextureDescriptions<ZonePlateEffect>().Length, 0);
+            Assert.AreEqual(0, D2D1PixelShader.GetResourceTextureDescriptions<CheckerboardClipEffect>().Length);
+            Assert.AreEqual(0, D2D1PixelShader.GetResourceTextureDescriptions<InvertEffect>().Length);
+            Assert.AreEqual(0, D2D1PixelShader.GetResourceTextureDescriptions<InvertWithThresholdEffect>().Length);
+            Assert.AreEqual(0, D2D1PixelShader.GetResourceTextureDescriptions<PixelateEffect>().Length);
+            Assert.AreEqual(0, D2D1PixelShader.GetResourceTextureDescriptions<ZonePlateEffect>().Length);
 
-            Assert.AreEqual(D2D1PixelShader.GetResourceTextureDescriptions<ShaderWithMultipleInputs>().Length, 0);
-            Assert.AreEqual(D2D1PixelShader.GetResourceTextureDescriptions<EmptyShader>().Length, 0);
-            Assert.AreEqual(D2D1PixelShader.GetResourceTextureDescriptions<OnlyBufferPrecisionShader>().Length, 0);
-            Assert.AreEqual(D2D1PixelShader.GetResourceTextureDescriptions<OnlyChannelDepthShader>().Length, 0);
-            Assert.AreEqual(D2D1PixelShader.GetResourceTextureDescriptions<CustomBufferOutputShader>().Length, 0);
+            Assert.AreEqual(0, D2D1PixelShader.GetResourceTextureDescriptions<ShaderWithMultipleInputs>().Length);
+            Assert.AreEqual(0, D2D1PixelShader.GetResourceTextureDescriptions<EmptyShader>().Length);
+            Assert.AreEqual(0, D2D1PixelShader.GetResourceTextureDescriptions<OnlyBufferPrecisionShader>().Length);
+            Assert.AreEqual(0, D2D1PixelShader.GetResourceTextureDescriptions<OnlyChannelDepthShader>().Length);
+            Assert.AreEqual(0, D2D1PixelShader.GetResourceTextureDescriptions<CustomBufferOutputShader>().Length);
         }
 
         [TestMethod]
@@ -289,21 +289,21 @@ namespace ComputeSharp.D2D1.Tests
         {
             ReadOnlyMemory<D2D1ResourceTextureDescription> resourceTextureDescriptions = D2D1PixelShader.GetResourceTextureDescriptions<ShaderWithResourceTextures>();
 
-            Assert.AreEqual(resourceTextureDescriptions.Length, 4);
+            Assert.AreEqual(4, resourceTextureDescriptions.Length);
 
             ReadOnlySpan<D2D1ResourceTextureDescription> span = resourceTextureDescriptions.Span;
 
-            Assert.AreEqual(span[0].Index, 4);
-            Assert.AreEqual(span[0].Dimensions, 1);
+            Assert.AreEqual(4, span[0].Index);
+            Assert.AreEqual(1, span[0].Dimensions);
 
-            Assert.AreEqual(span[1].Index, 5);
-            Assert.AreEqual(span[1].Dimensions, 2);
+            Assert.AreEqual(5, span[1].Index);
+            Assert.AreEqual(2, span[1].Dimensions);
 
-            Assert.AreEqual(span[2].Index, 6);
-            Assert.AreEqual(span[2].Dimensions, 3);
+            Assert.AreEqual(6, span[2].Index);
+            Assert.AreEqual(3, span[2].Dimensions);
 
-            Assert.AreEqual(span[3].Index, 7);
-            Assert.AreEqual(span[3].Dimensions, 2);
+            Assert.AreEqual(7, span[3].Index);
+            Assert.AreEqual(2, span[3].Dimensions);
         }
 
         [TestMethod]
@@ -492,8 +492,8 @@ namespace ComputeSharp.D2D1.Tests
 
             // The bytecode is the same
             Assert.IsTrue(bytecode.Span == bytecode2.Span);
-            Assert.AreEqual(shaderProfile, D2D1ShaderProfile.PixelShader40Level91);
-            Assert.AreEqual(compileOptions, D2D1CompileOptions.IeeeStrictness | D2D1CompileOptions.OptimizationLevel2 | D2D1CompileOptions.PackMatrixRowMajor);
+            Assert.AreEqual(D2D1ShaderProfile.PixelShader40Level91, shaderProfile);
+            Assert.AreEqual(D2D1CompileOptions.IeeeStrictness | D2D1CompileOptions.OptimizationLevel2 | D2D1CompileOptions.PackMatrixRowMajor, compileOptions);
 
             // Matching compile options
             bytecode = D2D1PixelShader.LoadBytecode<ShaderWithEmbeddedBytecodeAndCompileOptions>(D2D1CompileOptions.IeeeStrictness | D2D1CompileOptions.OptimizationLevel2);
@@ -533,14 +533,14 @@ namespace ComputeSharp.D2D1.Tests
         {
             _ = D2D1PixelShader.LoadBytecode<SimpleShaderWithExplicitShaderProfileAndNoCompileOptions>(out D2D1ShaderProfile shaderProfile, out D2D1CompileOptions compileOptions);
 
-            Assert.AreEqual(shaderProfile, D2D1ShaderProfile.PixelShader40Level91);
-            Assert.AreEqual(compileOptions, D2D1CompileOptions.Default);
+            Assert.AreEqual(D2D1ShaderProfile.PixelShader40Level91, shaderProfile);
+            Assert.AreEqual(D2D1CompileOptions.Default, compileOptions);
 
             _ = D2D1PixelShader.LoadBytecode<ComplexShaderWithExplicitShaderProfileAndNoCompileOptions>(out shaderProfile, out compileOptions);
 
             // This shader has a complex input, so it can't support shader linking
-            Assert.AreEqual(shaderProfile, D2D1ShaderProfile.PixelShader40Level91);
-            Assert.AreEqual(compileOptions, D2D1CompileOptions.Default);
+            Assert.AreEqual(D2D1ShaderProfile.PixelShader40Level91, shaderProfile);
+            Assert.AreEqual(D2D1CompileOptions.Default, compileOptions);
         }
 
         [D2DInputCount(1)]
@@ -576,12 +576,12 @@ namespace ComputeSharp.D2D1.Tests
             _ = D2D1PixelShader.LoadBytecode<ShaderWithExplicitCompileOptionsAndNoShaderProfile>(out D2D1ShaderProfile shaderProfile, out D2D1CompileOptions compileOptions);
 
             // PS5.0 is the default, when no value is specified
-            Assert.AreEqual(shaderProfile, D2D1ShaderProfile.PixelShader50);
-            Assert.AreEqual(compileOptions, D2D1CompileOptions.OptimizationLevel2 | D2D1CompileOptions.IeeeStrictness | D2D1CompileOptions.PackMatrixRowMajor);
+            Assert.AreEqual(D2D1ShaderProfile.PixelShader50, shaderProfile);
+            Assert.AreEqual(D2D1CompileOptions.OptimizationLevel2 | D2D1CompileOptions.IeeeStrictness | D2D1CompileOptions.PackMatrixRowMajor, compileOptions);
 
             _ = D2D1PixelShader.LoadBytecode<ShaderWithExplicitCompileOptionsAndNoShaderProfile>(D2D1ShaderProfile.PixelShader40, out compileOptions);
 
-            Assert.AreEqual(compileOptions, D2D1CompileOptions.OptimizationLevel2 | D2D1CompileOptions.IeeeStrictness | D2D1CompileOptions.PackMatrixRowMajor);
+            Assert.AreEqual(D2D1CompileOptions.OptimizationLevel2 | D2D1CompileOptions.IeeeStrictness | D2D1CompileOptions.PackMatrixRowMajor, compileOptions);
         }
 
         [D2DInputCount(1)]
@@ -715,12 +715,12 @@ namespace ComputeSharp.D2D1.Tests
         {
             int size = D2D1PixelShader.GetConstantBufferSize<ShaderWithNoCapturedValues>();
 
-            Assert.AreEqual(size, 0);
+            Assert.AreEqual(0, size);
 
             // Repeated calls always return the same result
             size = D2D1PixelShader.GetConstantBufferSize<ShaderWithNoCapturedValues>();
 
-            Assert.AreEqual(size, 0);
+            Assert.AreEqual(0, size);
         }
 
         [TestMethod]
@@ -730,7 +730,7 @@ namespace ComputeSharp.D2D1.Tests
 
             ReadOnlyMemory<byte> constantBuffer = D2D1PixelShader.GetConstantBuffer(in shader);
 
-            Assert.AreEqual(constantBuffer.Length, 0);
+            Assert.AreEqual(0, constantBuffer.Length);
         }
 
         // See https://github.com/Sergio0694/ComputeSharp/issues/323
@@ -741,7 +741,7 @@ namespace ComputeSharp.D2D1.Tests
 
             int bytesWritten = D2D1PixelShader.GetConstantBuffer(in shader, []);
 
-            Assert.AreEqual(bytesWritten, 0);
+            Assert.AreEqual(0, bytesWritten);
         }
 
         [D2DInputCount(1)]
@@ -764,12 +764,12 @@ namespace ComputeSharp.D2D1.Tests
         {
             int size = D2D1PixelShader.GetConstantBufferSize<ShaderWithScalarVectorAndMatrixTypes>();
 
-            Assert.AreEqual(size, 124);
+            Assert.AreEqual(124, size);
 
             // Same as above: repeated calls always return the same result
             size = D2D1PixelShader.GetConstantBufferSize<ShaderWithScalarVectorAndMatrixTypes>();
 
-            Assert.AreEqual(size, 124);
+            Assert.AreEqual(124, size);
         }
 
         [TestMethod]
@@ -949,7 +949,7 @@ namespace ComputeSharp.D2D1.Tests
             bool success = D2D1PixelShader.TryGetConstantBuffer(in shader, buffer, out int bytesWritten);
 
             Assert.IsFalse(success);
-            Assert.AreEqual(bytesWritten, 0);
+            Assert.AreEqual(0, bytesWritten);
         }
 
         // Gets a ShaderWithScalarVectorAndMatrixTypes instance with test values

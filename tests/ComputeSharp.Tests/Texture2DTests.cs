@@ -22,15 +22,15 @@ public partial class Texture2DTests
         using Texture2D<float> texture = device.Get().AllocateTexture2D<float>(textureType, 128, 128, allocationMode);
 
         Assert.IsNotNull(texture);
-        Assert.AreEqual(texture.Width, 128);
-        Assert.AreEqual(texture.Height, 128);
+        Assert.AreEqual(128, texture.Width);
+        Assert.AreEqual(128, texture.Height);
         Assert.AreSame(texture.GraphicsDevice, device.Get());
 
         if (allocationMode == AllocationMode.Clear)
         {
             foreach (float x in texture.ToArray())
             {
-                Assert.AreEqual(x, 0f);
+                Assert.AreEqual(0f, x);
             }
         }
     }
@@ -60,8 +60,8 @@ public partial class Texture2DTests
         using Texture2D<float> texture = device.Get().AllocateTexture2D(textureType, data, 128, 128);
 
         Assert.IsNotNull(texture);
-        Assert.AreEqual(texture.Width, 128);
-        Assert.AreEqual(texture.Height, 128);
+        Assert.AreEqual(128, texture.Width);
+        Assert.AreEqual(128, texture.Height);
         Assert.AreSame(texture.GraphicsDevice, device.Get());
 
         float[,] result = texture.ToArray();

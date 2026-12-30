@@ -23,21 +23,21 @@ public partial class TransferTexture1DTests
         using TransferTexture1D<float> texture = device.Get().AllocateTransferTexture1D<float>(textureType, 256, allocationMode);
 
         Assert.IsNotNull(texture);
-        Assert.AreEqual(texture.Width, 256);
-        Assert.AreEqual(texture.Memory.Length, 256);
-        Assert.AreEqual(texture.Span.Length, 256);
+        Assert.AreEqual(256, texture.Width);
+        Assert.AreEqual(256, texture.Memory.Length);
+        Assert.AreEqual(256, texture.Span.Length);
         Assert.AreSame(texture.GraphicsDevice, device.Get());
 
         if (allocationMode == AllocationMode.Clear)
         {
             foreach (float x in texture.Memory.Span)
             {
-                Assert.AreEqual(x, 0f);
+                Assert.AreEqual(0f, x);
             }
 
             foreach (float x in texture.Span)
             {
-                Assert.AreEqual(x, 0f);
+                Assert.AreEqual(0f, x);
             }
         }
     }
@@ -135,7 +135,7 @@ public partial class TransferTexture1DTests
 
         readOnlyTexture1D.CopyTo(readBackTexture1D);
 
-        Assert.AreEqual(readBackTexture1D.Width, 256);
+        Assert.AreEqual(256, readBackTexture1D.Width);
 
         fixed (int* p = source)
         {

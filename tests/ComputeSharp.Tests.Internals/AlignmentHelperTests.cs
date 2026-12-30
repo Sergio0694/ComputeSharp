@@ -18,7 +18,7 @@ public class AlignmentHelperTests
     {
         int result = AlignmentHelper.Pad(size, alignment);
 
-        Assert.AreEqual(result, expected);
+        Assert.AreEqual(expected, result);
     }
 
     [TestMethod]
@@ -47,6 +47,6 @@ public class AlignmentHelperTests
 
         int result = AlignToBoundary(offset, size, alignment);
 
-        Assert.AreEqual(result, expected);
+        Assert.AreEqual(expected, result);
     }
 }

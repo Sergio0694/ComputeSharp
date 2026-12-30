@@ -29,9 +29,9 @@ partial class Texture3DTests
             using Texture3D<T> texture = device.Get().AllocateTexture3D<T, TPixel>(textureType, 128, 128, 2);
 
             Assert.IsNotNull(texture);
-            Assert.AreEqual(texture.Width, 128);
-            Assert.AreEqual(texture.Height, 128);
-            Assert.AreEqual(texture.Depth, 2);
+            Assert.AreEqual(128, texture.Width);
+            Assert.AreEqual(128, texture.Height);
+            Assert.AreEqual(2, texture.Depth);
             Assert.AreSame(texture.GraphicsDevice, device.Get());
 
             if (textureType == typeof(ReadOnlyTexture3D<,>))

@@ -34,7 +34,7 @@ public class DeviceLostTests
             Assert.IsNotNull(args[0].Sender);
             Assert.IsNotNull(args[0].Args);
             Assert.AreSame(args[0].Sender, graphicsDevice);
-            Assert.AreEqual(args[0].Args.Reason, DeviceLostReason.DeviceRemoved);
+            Assert.AreEqual(DeviceLostReason.DeviceRemoved, args[0].Args.Reason);
 
             // Trying to remove the device again does nothing
             GraphicsDeviceHelper.RemoveDevice(graphicsDevice);
