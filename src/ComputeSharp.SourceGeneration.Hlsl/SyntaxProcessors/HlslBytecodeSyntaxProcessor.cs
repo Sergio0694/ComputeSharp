@@ -39,13 +39,13 @@ internal static partial class HlslBytecodeSyntaxProcessor
     private static readonly AsyncDynamicCache<HlslBytecodeInfoKey, HlslBytecodeInfo> HlslBytecodeCache = new();
 
     /// <summary>
-    /// Gets whether shaders should be compiled in parallel (this is the default, unless explicitly disabled).
+    /// Gets whether shaders should be compiled in parallel.
     /// </summary>
     /// <param name="options">The global <see cref="AnalyzerConfigOptions"/> instance for the current compilation.</param>
     /// <returns>Whether shaders should be compiled in parallel.</returns>
     public static bool IsParallelCompilationEnabled(AnalyzerConfigOptions options)
     {
-        return options.GetMSBuildBooleanPropertyValue(EnableParallelShaderCompilationPropertyName, defaultValue: true);
+        return options.GetMSBuildBooleanPropertyValue(EnableParallelShaderCompilationPropertyName);
     }
 
     /// <summary>

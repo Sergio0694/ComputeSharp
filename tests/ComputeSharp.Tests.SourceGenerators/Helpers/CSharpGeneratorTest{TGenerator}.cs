@@ -72,7 +72,7 @@ internal static class CSharpGeneratorTest<TGenerator>
             source,
             out _,
             out ImmutableArray<Diagnostic> actualDiagnostics,
-            optionsProvider: new GlobalOptionsProvider("build_property.ComputeSharpEnableParallelShaderCompilation", isParallelShaderCompilationEnabled.ToString()));
+            optionsProvider: CreateOptionsProvider(isParallelShaderCompilationEnabled));
 
         (string Id, TextSpan Span)[] expected = diagnostics.Select(item => (item.Id, new TextSpan(source.IndexOf(item.LocationText, StringComparison.Ordinal), item.LocationText.Length))).ToArray();
         (string Id, TextSpan Span)[] actual = actualDiagnostics.Select(diagnostic => (diagnostic.Id, diagnostic.Location.SourceSpan)).ToArray();
@@ -102,7 +102,7 @@ internal static class CSharpGeneratorTest<TGenerator>
     }
 
     /// <summary>
-    /// Verifies the incremental generator steps for a given source generator.
+    /// Verifies the incremental generator steps for a given source generator, both with and without parallel shader compilation.
     /// </summary>
     /// <param name="source">The input source to process.</param>
     /// <param name="updatedSource">The updated source to process.</param>
@@ -124,10 +124,52 @@ internal static class CSharpGeneratorTest<TGenerator>
         string? addedSource = null,
         LanguageVersion languageVersion = LanguageVersion.CSharp14)
     {
+        foreach (bool isParallelShaderCompilationEnabled in (bool[])[false, true])
+        {
+            VerifyIncrementalSteps(
+                source,
+                updatedSource,
+                executeReason,
+                diagnosticsReason,
+                outputReason,
+                diagnosticsSourceReason,
+                sourceReason,
+                addedSource,
+                languageVersion,
+                isParallelShaderCompilationEnabled);
+        }
+    }
+
+    /// <summary>
+    /// Verifies the incremental generator steps for a given source generator.
+    /// </summary>
+    /// <param name="source">The input source to process.</param>
+    /// <param name="updatedSource">The updated source to process.</param>
+    /// <param name="executeReason">The reason for the first <c>"Execute"</c> step.</param>
+    /// <param name="diagnosticsReason">The reason for the <c>"Diagnostics"</c> step.</param>
+    /// <param name="outputReason">The reason for the <c>"Output"</c> step.</param>
+    /// <param name="diagnosticsSourceReason">The reason for the output step for the diagnostics.</param>
+    /// <param name="sourceReason">The reason for the final output source.</param>
+    /// <param name="addedSource">The source for a separate file to add for the second run, if any.</param>
+    /// <param name="languageVersion">The language version to use to run the test.</param>
+    /// <param name="isParallelShaderCompilationEnabled">The value of the MSBuild property to configure parallel shader compilation.</param>
+    private static void VerifyIncrementalSteps(
+        string source,
+        string updatedSource,
+        IncrementalStepRunReason executeReason,
+        IncrementalStepRunReason? diagnosticsReason,
+        IncrementalStepRunReason outputReason,
+        IncrementalStepRunReason? diagnosticsSourceReason,
+        IncrementalStepRunReason sourceReason,
+        string? addedSource,
+        LanguageVersion languageVersion,
+        bool isParallelShaderCompilationEnabled)
+    {
         Compilation compilation = CreateCompilation(source, languageVersion);
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(
             generators: (ISourceGenerator[])[new TGenerator().AsSourceGenerator()],
+            optionsProvider: CreateOptionsProvider(isParallelShaderCompilationEnabled),
             driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: true));
 
         // Run the generator on the initial sources
@@ -211,7 +253,7 @@ internal static class CSharpGeneratorTest<TGenerator>
     }
 
     /// <summary>
-    /// Verifies that canceling a run doesn't affect other ones on the same source, either concurrent or following.
+    /// Verifies that canceling a run with parallel shader compilation doesn't affect other ones on the same source, either concurrent or following.
     /// </summary>
     /// <param name="source">The input source to process.</param>
     /// <param name="cancellationDelay">The delay before canceling the first run.</param>
@@ -225,7 +267,11 @@ internal static class CSharpGeneratorTest<TGenerator>
 
         void Run(CancellationToken token)
         {
-            GeneratorDriver driver = CSharpGeneratorDriver.Create(new TGenerator()).WithUpdatedParseOptions(compilation.SyntaxTrees.First().Options);
+            GeneratorDriver driver =
+                CSharpGeneratorDriver.Create(new TGenerator())
+                .WithUpdatedParseOptions(compilation.SyntaxTrees.First().Options)
+                .WithUpdatedAnalyzerConfigOptions(CreateOptionsProvider(isParallelShaderCompilationEnabled: true));
+
             GeneratorRunResult result = driver.RunGenerators(compilation, token).GetRunResult().Results.Single();
 
             Assert.IsNull(result.Exception);
@@ -252,6 +298,16 @@ internal static class CSharpGeneratorTest<TGenerator>
         concurrentRun.GetAwaiter().GetResult();
 
         Run(CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Creates the analyzer config options to configure parallel shader compilation.
+    /// </summary>
+    /// <param name="isParallelShaderCompilationEnabled">The value of the MSBuild property to configure parallel shader compilation.</param>
+    /// <returns>The resulting <see cref="AnalyzerConfigOptionsProvider"/> object.</returns>
+    private static AnalyzerConfigOptionsProvider CreateOptionsProvider(bool isParallelShaderCompilationEnabled)
+    {
+        return new GlobalOptionsProvider("build_property.ComputeSharpEnableParallelShaderCompilation", isParallelShaderCompilationEnabled.ToString());
     }
 
     /// <summary>

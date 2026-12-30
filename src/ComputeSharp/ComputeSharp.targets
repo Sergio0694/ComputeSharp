@@ -22,10 +22,12 @@
                                     Trim="true" />
   </ItemGroup>
 
-  <!--
-    Allow the source generators to access the property to configure parallel shader compilation. This is
-    enabled by default, and it can be disabled by setting the property to 'false'.
-  -->
+  <!-- Parallel shader compilation is disabled by default, and can be enabled by setting this property to 'true' -->
+  <PropertyGroup>
+    <ComputeSharpEnableParallelShaderCompilation Condition="'$(ComputeSharpEnableParallelShaderCompilation)' == ''">false</ComputeSharpEnableParallelShaderCompilation>
+  </PropertyGroup>
+
+  <!-- Allow the source generators to access the properties to configure them -->
   <ItemGroup>
     <CompilerVisibleProperty Include="ComputeSharpEnableParallelShaderCompilation" />
   </ItemGroup>
