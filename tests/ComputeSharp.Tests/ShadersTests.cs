@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using ComputeSharp.Descriptors;
 using ComputeSharp.Interop;
@@ -21,7 +20,12 @@ public class ShadersTests
     [Data(typeof(SwapChain.Shaders.Compute.HelloWorld))]
     public void HelloWorld(Device device, Type shaderType)
     {
-        RunAndCompareShader(device, shaderType, 0.0000004f);
+        RunAndCompareShader(
+            device,
+            shaderType,
+            static texture => new SwapChain.Shaders.Compute.HelloWorld(texture, 0),
+            static texture => new HelloWorld(0),
+            0.0000004f);
     }
 
     [CombinatorialTestMethod]
@@ -30,7 +34,12 @@ public class ShadersTests
     [Data(typeof(SwapChain.Shaders.Compute.ColorfulInfinity))]
     public void ColorfulInfinity(Device device, Type shaderType)
     {
-        RunAndCompareShader(device, shaderType, 0.0000004f);
+        RunAndCompareShader(
+            device,
+            shaderType,
+            static texture => new SwapChain.Shaders.Compute.ColorfulInfinity(texture, 0),
+            static texture => new ColorfulInfinity(0),
+            0.0000004f);
     }
 
     [CombinatorialTestMethod]
@@ -39,7 +48,12 @@ public class ShadersTests
     [Data(typeof(SwapChain.Shaders.Compute.FourColorGradient))]
     public void FourColorGradient(Device device, Type shaderType)
     {
-        RunAndCompareShader(device, shaderType, 0.00021f);
+        RunAndCompareShader(
+            device,
+            shaderType,
+            static texture => new SwapChain.Shaders.Compute.FourColorGradient(texture, 0),
+            static texture => new FourColorGradient(0),
+            0.00021f);
     }
 
     [CombinatorialTestMethod]
@@ -48,7 +62,12 @@ public class ShadersTests
     [Data(typeof(SwapChain.Shaders.Compute.FractalTiling))]
     public void FractalTiling(Device device, Type shaderType)
     {
-        RunAndCompareShader(device, shaderType, 0.0000005f);
+        RunAndCompareShader(
+            device,
+            shaderType,
+            static texture => new SwapChain.Shaders.Compute.FractalTiling(texture, 0),
+            static texture => new FractalTiling(0),
+            0.0000005f);
     }
 
     [CombinatorialTestMethod]
@@ -57,7 +76,12 @@ public class ShadersTests
     [Data(typeof(SwapChain.Shaders.Compute.MengerJourney))]
     public void MengerJourney(Device device, Type shaderType)
     {
-        RunAndCompareShader(device, shaderType, 0.000011f);
+        RunAndCompareShader(
+            device,
+            shaderType,
+            static texture => new SwapChain.Shaders.Compute.MengerJourney(texture, 0),
+            static texture => new MengerJourney(0),
+            0.000011f);
     }
 
     [CombinatorialTestMethod]
@@ -66,7 +90,12 @@ public class ShadersTests
     [Data(typeof(SwapChain.Shaders.Compute.TwoTiledTruchet))]
     public void TwoTiledTruchet(Device device, Type shaderType)
     {
-        RunAndCompareShader(device, shaderType, 0.00032f);
+        RunAndCompareShader(
+            device,
+            shaderType,
+            static texture => new SwapChain.Shaders.Compute.TwoTiledTruchet(texture, 0),
+            static texture => new TwoTiledTruchet(0),
+            0.00032f);
     }
 
     [CombinatorialTestMethod]
@@ -75,7 +104,12 @@ public class ShadersTests
     [Data(typeof(SwapChain.Shaders.Compute.Octagrams))]
     public void Octagrams(Device device, Type shaderType)
     {
-        RunAndCompareShader(device, shaderType, 0.0000006f);
+        RunAndCompareShader(
+            device,
+            shaderType,
+            static texture => new SwapChain.Shaders.Compute.Octagrams(texture, 0),
+            static texture => new Octagrams(0),
+            0.0000006f);
     }
 
     [CombinatorialTestMethod]
@@ -84,7 +118,12 @@ public class ShadersTests
     [Data(typeof(SwapChain.Shaders.Compute.ProteanClouds))]
     public void ProteanClouds(Device device, Type shaderType)
     {
-        RunAndCompareShader(device, shaderType, 0.0000004f);
+        RunAndCompareShader(
+            device,
+            shaderType,
+            static texture => new SwapChain.Shaders.Compute.ProteanClouds(texture, 0),
+            static texture => new ProteanClouds(0),
+            0.0000004f);
     }
 
     [CombinatorialTestMethod]
@@ -97,7 +136,12 @@ public class ShadersTests
 
         Assert.IsFalse(info.RequiresDoublePrecisionSupport);
 
-        RunAndCompareShader(device, shaderType, 0.00011f);
+        RunAndCompareShader(
+            device,
+            shaderType,
+            static texture => new SwapChain.Shaders.Compute.ExtrudedTruchetPattern(texture, 0),
+            static texture => new ExtrudedTruchetPattern(0),
+            0.00011f);
     }
 
     [CombinatorialTestMethod]
@@ -106,7 +150,12 @@ public class ShadersTests
     [Data(typeof(SwapChain.Shaders.Compute.PyramidPattern))]
     public void PyramidPattern(Device device, Type shaderType)
     {
-        RunAndCompareShader(device, shaderType, 0.00021f);
+        RunAndCompareShader(
+            device,
+            shaderType,
+            static texture => new SwapChain.Shaders.Compute.PyramidPattern(texture, 0),
+            static texture => new PyramidPattern(0),
+            0.00021f);
     }
 
     [CombinatorialTestMethod]
@@ -115,7 +164,12 @@ public class ShadersTests
     [Data(typeof(SwapChain.Shaders.Compute.TriangleGridContouring))]
     public void TriangleGridContouring(Device device, Type shaderType)
     {
-        RunAndCompareShader(device, shaderType, 0.0006f);
+        RunAndCompareShader(
+            device,
+            shaderType,
+            static texture => new SwapChain.Shaders.Compute.TriangleGridContouring(texture, 0),
+            static texture => new TriangleGridContouring(0),
+            0.0006f);
     }
 
     [CombinatorialTestMethod]
@@ -142,59 +196,12 @@ public class ShadersTests
     [Data(typeof(SwapChain.Shaders.Compute.TerracedHills))]
     public void TerracedHills(Device device, Type shaderType)
     {
-        RunAndCompareShader(device, shaderType, 0.000026f);
-    }
-
-    /// <summary>
-    /// Executes a given test for a specified shader.
-    /// </summary>
-    /// <param name="device">The device to use.</param>
-    /// <param name="shaderType">The type of shader being executed.</param>
-    /// <param name="delta">The comparison delta.</param>
-    private static void RunAndCompareShader(Device device, Type shaderType, float delta)
-    {
-        _ = device.Get();
-
-        string expectedPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets", $"{shaderType.Name}.png");
-
-        Image expected = Image.LoadAsRgba32(expectedPath);
-
-        using ReadWriteTexture2D<Rgba32, float4> texture = device.Get().AllocateReadWriteTexture2D<Rgba32, float4>(expected.Width, expected.Height);
-
-        if (typeof(IComputeShader).IsAssignableFrom(shaderType))
-        {
-            static void RunComputeShader<T>(ReadWriteTexture2D<Rgba32, float4> texture)
-                where T : struct, IComputeShader, IComputeShaderDescriptor<T>
-            {
-                ShaderInfo info = ReflectionServices.GetShaderInfo<T>();
-
-                Assert.IsFalse(info.RequiresDoublePrecisionSupport);
-
-                texture.GraphicsDevice.For(texture.Width, texture.Height, (T)Activator.CreateInstance(typeof(T), texture, 0f)!);
-            }
-
-            Action<ReadWriteTexture2D<Rgba32, float4>> action = new(RunComputeShader<SwapChain.Shaders.Compute.ColorfulInfinity>);
-
-            _ = action.Method.GetGenericMethodDefinition().MakeGenericMethod(shaderType).Invoke(null, [texture]);
-        }
-        else
-        {
-            static void RunPixelShader<T>(ReadWriteTexture2D<Rgba32, float4> texture)
-                where T : struct, IComputeShader<float4>, IComputeShaderDescriptor<T>
-            {
-                ShaderInfo info = ReflectionServices.GetShaderInfo<T, float4>();
-
-                Assert.IsFalse(info.RequiresDoublePrecisionSupport);
-
-                texture.GraphicsDevice.ForEach(texture, (T)Activator.CreateInstance(typeof(T), 0f)!);
-            }
-
-            Action<ReadWriteTexture2D<Rgba32, float4>> action = new(RunPixelShader<ColorfulInfinity>);
-
-            _ = action.Method.GetGenericMethodDefinition().MakeGenericMethod(shaderType).Invoke(null, [texture]);
-        }
-
-        SaveAndCompareTexture(texture, expected, shaderType.Name, delta);
+        RunAndCompareShader(
+            device,
+            shaderType,
+            static texture => new SwapChain.Shaders.Compute.TerracedHills(texture, 0),
+            static texture => new TerracedHills(0),
+            0.000026f);
     }
 
     /// <summary>
@@ -236,6 +243,10 @@ public class ShadersTests
         }
         else
         {
+            ShaderInfo info = ReflectionServices.GetShaderInfo<TPixel, float4>();
+
+            Assert.IsFalse(info.RequiresDoublePrecisionSupport);
+
             Assert.AreEqual(typeof(TPixel), shaderType);
 
             texture.GraphicsDevice.ForEach(texture, pixelFactory(texture));
