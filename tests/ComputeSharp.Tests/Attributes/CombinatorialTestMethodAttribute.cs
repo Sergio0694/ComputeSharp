@@ -27,7 +27,7 @@ public sealed class CombinatorialTestMethodAttribute([CallerFilePath] string cal
 
         if (methodInfo.GetCustomAttribute<AllDevicesAttribute>() is not null)
         {
-            devices = (Device[])Enum.GetValues(typeof(Device));
+            devices = Enum.GetValues<Device>();
         }
         else if (methodInfo.GetCustomAttributes<DeviceAttribute>().ToArray() is { Length: > 0 } values)
         {
