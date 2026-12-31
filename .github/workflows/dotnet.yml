@@ -411,7 +411,10 @@ jobs:
   # a test to ensure the NuGet packages work in a consuming project.
   verify-packages:
     needs: [build-packages]
-    runs-on: windows-2025
+    strategy:
+      matrix:
+        platform: [x64, arm64]
+    runs-on: ${{matrix.platform == 'arm64' && 'windows-11-arm' || 'windows-2025'}}
     steps:
     - name: Git checkout
       uses: actions/checkout@v4
@@ -423,11 +426,11 @@ jobs:
         name: nuget_packages
         path: artifacts
     - name: Build and run ComputeSharp.NuGet
-      run: dotnet run --project tests\ComputeSharp.NuGet\ComputeSharp.NuGet.csproj -c Release -r win-x64 --no-self-contained -v n
+      run: dotnet run --project tests\ComputeSharp.NuGet\ComputeSharp.NuGet.csproj -c Release -r win-${{matrix.platform}} --no-self-contained -v n
     - name: Build and run ComputeSharp.Dxc.NuGet
-      run: dotnet run --project tests\ComputeSharp.Dxc.NuGet\ComputeSharp.Dxc.NuGet.csproj -c Release -r win-x64 --no-self-contained -v n
+      run: dotnet run --project tests\ComputeSharp.Dxc.NuGet\ComputeSharp.Dxc.NuGet.csproj -c Release -r win-${{matrix.platform}} --no-self-contained -v n
     - name: Build and run ComputeSharp.Pix.NuGet
-      run: dotnet run --project tests\ComputeSharp.Pix.NuGet\ComputeSharp.Pix.NuGet.csproj -c Release -r win-x64 --no-self-contained -v n
+      run: dotnet run --project tests\ComputeSharp.Pix.NuGet\ComputeSharp.Pix.NuGet.csproj -c Release -r win-${{matrix.platform}} --no-self-contained -v n
     
       # Run the extra tests to validate a number of build and publishing configurations.
       # This is used to ensure the native dependencies can always be loaded correctly
@@ -439,18 +442,18 @@ jobs:
     - name: Publish and run ComputeSharp.NuGet with NativeAOT
       run: >
         $env:COMPUTESHARP_NUGET_TESTS_PUBLISH_AOT='true';
-        dotnet publish tests\ComputeSharp.NuGet\ComputeSharp.NuGet.csproj -r win-x64 -v n;
-        tests\ComputeSharp.NuGet\bin\Release\net10.0\win-x64\publish\ComputeSharp.NuGet.exe
+        dotnet publish tests\ComputeSharp.NuGet\ComputeSharp.NuGet.csproj -r win-${{matrix.platform}} -v n;
+        tests\ComputeSharp.NuGet\bin\Release\net10.0\win-${{matrix.platform}}\publish\ComputeSharp.NuGet.exe
     - name: Publish and run ComputeSharp.Dxc.NuGet with NativeAOT
       run: >
         $env:COMPUTESHARP_NUGET_TESTS_PUBLISH_AOT='true';
-        dotnet publish tests\ComputeSharp.Dxc.NuGet\ComputeSharp.Dxc.NuGet.csproj -r win-x64 -v n;
-        tests\ComputeSharp.Dxc.NuGet\bin\Release\net10.0\win-x64\publish\ComputeSharp.Dxc.NuGet.exe
+        dotnet publish tests\ComputeSharp.Dxc.NuGet\ComputeSharp.Dxc.NuGet.csproj -r win-${{matrix.platform}} -v n;
+        tests\ComputeSharp.Dxc.NuGet\bin\Release\net10.0\win-${{matrix.platform}}\publish\ComputeSharp.Dxc.NuGet.exe
     - name: Publish and run ComputeSharp.Pix.NuGet with NativeAOT
       run: >
         $env:COMPUTESHARP_NUGET_TESTS_PUBLISH_AOT='true';
-        dotnet publish tests\ComputeSharp.Pix.NuGet\ComputeSharp.Pix.NuGet.csproj -r win-x64 -v n;
-        tests\ComputeSharp.Pix.NuGet\bin\Release\net10.0\win-x64\publish\ComputeSharp.Pix.NuGet.exe
+        dotnet publish tests\ComputeSharp.Pix.NuGet\ComputeSharp.Pix.NuGet.csproj -r win-${{matrix.platform}} -v n;
+        tests\ComputeSharp.Pix.NuGet\bin\Release\net10.0\win-${{matrix.platform}}\publish\ComputeSharp.Pix.NuGet.exe
 
   # Publish the packages to GitHub packages
   publish-nightlies-github:
