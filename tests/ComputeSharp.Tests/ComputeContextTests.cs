@@ -38,7 +38,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32))]
     public void Clear_ReadWriteBuffer(Device device, Type type)
     {
-        static void Test<T>(Device device)
+        TestHelper.Run<ClearReadWriteBufferTest>(type, device);
+    }
+
+    private readonly struct ClearReadWriteBufferTest : IUnmanagedTypeTest
+    {
+        public static void Run<T>(Device device)
             where T : unmanaged
         {
             T[] array = new T[128];
@@ -59,8 +64,6 @@ public partial class ComputeContextTests
                 Assert.AreEqual(0, value);
             }
         }
-
-        TestHelper.Run(Test<int>, type, device);
     }
 
     [CombinatorialTestMethod]
@@ -86,7 +89,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32))]
     public void Clear_ReadWriteTexture2D(Device device, Type type)
     {
-        static void Test<T>(Device device)
+        TestHelper.Run<ClearReadWriteTexture2DTest>(type, device);
+    }
+
+    private readonly struct ClearReadWriteTexture2DTest : IUnmanagedTypeTest
+    {
+        public static void Run<T>(Device device)
             where T : unmanaged
         {
             if (!device.Get().IsReadWriteTexture2DSupportedForType<T>())
@@ -112,8 +120,6 @@ public partial class ComputeContextTests
                 Assert.AreEqual(0, value);
             }
         }
-
-        TestHelper.Run(Test<int>, type, device);
     }
 
     [CombinatorialTestMethod]
@@ -139,7 +145,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32))]
     public void Clear_ReadWriteTexture3D(Device device, Type type)
     {
-        static void Test<T>(Device device)
+        TestHelper.Run<ClearReadWriteTexture3DTest>(type, device);
+    }
+
+    private readonly struct ClearReadWriteTexture3DTest : IUnmanagedTypeTest
+    {
+        public static void Run<T>(Device device)
             where T : unmanaged
         {
             if (!device.Get().IsReadWriteTexture3DSupportedForType<T>())
@@ -165,8 +176,6 @@ public partial class ComputeContextTests
                 Assert.AreEqual(0, value);
             }
         }
-
-        TestHelper.Run(Test<int>, type, device);
     }
 
     [CombinatorialTestMethod]
@@ -180,7 +189,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32), typeof(Float2))]
     public void Clear_ReadWriteTexture2D_WithPixel(Device device, Type cpuType, Type gpuType)
     {
-        static void Test<T, TPixel>(Device device)
+        TestHelper.Run<ClearReadWriteTexture2DWithPixelTest>(cpuType, gpuType, device);
+    }
+
+    private readonly struct ClearReadWriteTexture2DWithPixelTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? resourceType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
@@ -207,8 +221,6 @@ public partial class ComputeContextTests
                 Assert.AreEqual(0, value);
             }
         }
-
-        TestHelper.Run(Test<Bgra32, Float4>, cpuType, gpuType, device);
     }
 
     [CombinatorialTestMethod]
@@ -222,7 +234,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32), typeof(Float2))]
     public void Clear_ReadWriteTexture3D_WithPixel(Device device, Type cpuType, Type gpuType)
     {
-        static void Test<T, TPixel>(Device device)
+        TestHelper.Run<ClearReadWriteTexture3DWithPixelTest>(cpuType, gpuType, device);
+    }
+
+    private readonly struct ClearReadWriteTexture3DWithPixelTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? resourceType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
@@ -249,8 +266,6 @@ public partial class ComputeContextTests
                 Assert.AreEqual(0, value);
             }
         }
-
-        TestHelper.Run(Test<Bgra32, Float4>, cpuType, gpuType, device);
     }
 
     [CombinatorialTestMethod]
@@ -264,7 +279,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32), typeof(Float2))]
     public void Clear_ReadWriteTexture2D_WithPixel_AsNormalizedTexture(Device device, Type cpuType, Type gpuType)
     {
-        static void Test<T, TPixel>(Device device)
+        TestHelper.Run<ClearReadWriteTexture2DAsNormalizedTextureTest>(cpuType, gpuType, device);
+    }
+
+    private readonly struct ClearReadWriteTexture2DAsNormalizedTextureTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? resourceType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
@@ -291,8 +311,6 @@ public partial class ComputeContextTests
                 Assert.AreEqual(0, value);
             }
         }
-
-        TestHelper.Run(Test<Bgra32, Float4>, cpuType, gpuType, device);
     }
 
     [CombinatorialTestMethod]
@@ -306,7 +324,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32), typeof(Float2))]
     public void Clear_ReadWriteTexture3D_WithPixel_AsNormalizedTexture(Device device, Type cpuType, Type gpuType)
     {
-        static void Test<T, TPixel>(Device device)
+        TestHelper.Run<ClearReadWriteTexture3DAsNormalizedTextureTest>(cpuType, gpuType, device);
+    }
+
+    private readonly struct ClearReadWriteTexture3DAsNormalizedTextureTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? resourceType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
@@ -333,8 +356,6 @@ public partial class ComputeContextTests
                 Assert.AreEqual(0, value);
             }
         }
-
-        TestHelper.Run(Test<Bgra32, Float4>, cpuType, gpuType, device);
     }
 
     /// <summary>
@@ -394,7 +415,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32), typeof(Float2))]
     public void Fill_ReadWriteTexture2D_WithPixel(Device device, Type cpuType, Type gpuType)
     {
-        static void Test<T, TPixel>(Device device)
+        TestHelper.Run<FillReadWriteTexture2DWithPixelTest>(cpuType, gpuType, device);
+    }
+
+    private readonly struct FillReadWriteTexture2DWithPixelTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? resourceType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
@@ -419,8 +445,6 @@ public partial class ComputeContextTests
                 Assert.AreEqual(value, color);
             }
         }
-
-        TestHelper.Run(Test<Bgra32, Float4>, cpuType, gpuType, device);
     }
 
     [CombinatorialTestMethod]
@@ -434,7 +458,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32), typeof(Float2))]
     public void Fill_ReadWriteTexture3D_WithPixel(Device device, Type cpuType, Type gpuType)
     {
-        static void Test<T, TPixel>(Device device)
+        TestHelper.Run<FillReadWriteTexture3DWithPixelTest>(cpuType, gpuType, device);
+    }
+
+    private readonly struct FillReadWriteTexture3DWithPixelTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? resourceType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
@@ -459,8 +488,6 @@ public partial class ComputeContextTests
                 Assert.AreEqual(value, color);
             }
         }
-
-        TestHelper.Run(Test<Bgra32, Float4>, cpuType, gpuType, device);
     }
 
     [CombinatorialTestMethod]
@@ -474,7 +501,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32), typeof(Float2))]
     public void Fill_ReadWriteTexture2D_WithPixel_AsNormalizedTexture(Device device, Type cpuType, Type gpuType)
     {
-        static void Test<T, TPixel>(Device device)
+        TestHelper.Run<FillReadWriteTexture2DAsNormalizedTextureTest>(cpuType, gpuType, device);
+    }
+
+    private readonly struct FillReadWriteTexture2DAsNormalizedTextureTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? resourceType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
@@ -489,7 +521,7 @@ public partial class ComputeContextTests
 
             using (ComputeContext context = device.Get().CreateComputeContext())
             {
-                context.Fill((IReadWriteNormalizedTexture2D<TPixel>)texture, color.ToPixel());
+                context.Fill(texture, color.ToPixel());
             }
 
             T[,] result = texture.ToArray();
@@ -499,8 +531,6 @@ public partial class ComputeContextTests
                 Assert.AreEqual(value, color);
             }
         }
-
-        TestHelper.Run(Test<Bgra32, Float4>, cpuType, gpuType, device);
     }
 
     [CombinatorialTestMethod]
@@ -514,7 +544,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32), typeof(Float2))]
     public void Fill_ReadWriteTexture3D_WithPixel_AsNormalizedTexture(Device device, Type cpuType, Type gpuType)
     {
-        static void Test<T, TPixel>(Device device)
+        TestHelper.Run<FillReadWriteTexture3DAsNormalizedTextureTest>(cpuType, gpuType, device);
+    }
+
+    private readonly struct FillReadWriteTexture3DAsNormalizedTextureTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? resourceType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
@@ -529,7 +564,7 @@ public partial class ComputeContextTests
 
             using (ComputeContext context = device.Get().CreateComputeContext())
             {
-                context.Fill((IReadWriteNormalizedTexture3D<TPixel>)texture, color.ToPixel());
+                context.Fill(texture, color.ToPixel());
             }
 
             T[,,] result = texture.ToArray();
@@ -539,8 +574,6 @@ public partial class ComputeContextTests
                 Assert.AreEqual(value, color);
             }
         }
-
-        TestHelper.Run(Test<Bgra32, Float4>, cpuType, gpuType, device);
     }
 
     [CombinatorialTestMethod]
