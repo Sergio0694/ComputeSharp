@@ -23,13 +23,11 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.CodeFix.Testing" Version="1.1.4" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.0.0" />
     <PackageVersion Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
     <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.3179.45" />
     <PackageVersion Include="Microsoft.Windows.CsWin32" Version="0.3.333" />
     <PackageVersion Include="Microsoft.WindowsAppSDK.InteractiveExperiences" Version="2.1.6" />
     <PackageVersion Include="Microsoft.WindowsAppSDK.Runtime" Version="2.4.0" />
     <PackageVersion Include="Microsoft.WindowsAppSDK.WinUI" Version="2.3.6" />
-    <PackageVersion Include="MSTest" Version="3.8.3" />
     <PackageVersion Include="PublishAotCompressed" Version="1.0.2" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="9.0.23" />
     <PackageVersion Include="TerraFX.Interop.D3D12MemoryAllocator" Version="2.0.1.5" />

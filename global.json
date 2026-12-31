@@ -3,5 +3,11 @@
     "version": "10.0.400",
     "rollForward": "latestFeature",
     "allowPrerelease": false
+  },
+  "msbuild-sdks": {
+    "MSTest.Sdk": "4.5.3"
+  },
+  "test": {
+    "runner": "Microsoft.Testing.Platform"
   }
 }
