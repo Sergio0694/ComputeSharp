@@ -167,14 +167,14 @@ jobs:
       name: Run ComputeSharp.D2D1.WinUI.Tests.SourceGenerators
       run: dotnet test --project tests\ComputeSharp.D2D1.WinUI.Tests.SourceGenerators\ComputeSharp.D2D1.WinUI.Tests.SourceGenerators.csproj -c Release -p:Platform=${{matrix.platform}} -v n --output Detailed
 
-  # Run all unit tests with NativeAOT as well. The arm64 tests are only published, to validate that they build correctly.
+  # Run all unit tests with NativeAOT as well.
   # Source generator tests are not included, as they test compiler components that never run with NativeAOT.
   run-tests-aot:
     needs: [build-solution]
     strategy:
       matrix:
         platform: [x64, arm64]
-    runs-on: windows-2025
+    runs-on: ${{matrix.platform == 'arm64' && 'windows-11-arm' || 'windows-2025'}}
     env:
       CI_RUNNER_DOTNET_TEST_PLATFORM: ${{matrix.platform}}
       COMPUTESHARP_TESTS_PUBLISH_AOT: true
@@ -185,56 +185,46 @@ jobs:
       # DirectX 12 unit tests
     - name: Publish ComputeSharp.Tests with NativeAOT
       run: dotnet publish tests\ComputeSharp.Tests\ComputeSharp.Tests.csproj -c Release -r win-${{matrix.platform}} -o artifacts\aot\ComputeSharp.Tests -v n
-    - if: matrix.platform == 'x64'
-      name: Run ComputeSharp.Tests
+    - name: Run ComputeSharp.Tests
       run: artifacts\aot\ComputeSharp.Tests\ComputeSharp.Tests.exe --output Detailed
     - name: Publish ComputeSharp.Tests.DisableDynamicCompilation with NativeAOT
       run: dotnet publish tests\ComputeSharp.Tests.DisableDynamicCompilation\ComputeSharp.Tests.DisableDynamicCompilation.csproj -c Release -r win-${{matrix.platform}} -o artifacts\aot\ComputeSharp.Tests.DisableDynamicCompilation -v n
-    - if: matrix.platform == 'x64'
-      name: Run ComputeSharp.Tests.DisableDynamicCompilation
+    - name: Run ComputeSharp.Tests.DisableDynamicCompilation
       run: artifacts\aot\ComputeSharp.Tests.DisableDynamicCompilation\ComputeSharp.Tests.DisableDynamicCompilation.exe --output Detailed
     - name: Publish ComputeSharp.Tests.GlobalStatements with NativeAOT
       run: dotnet publish tests\ComputeSharp.Tests.GlobalStatements\ComputeSharp.Tests.GlobalStatements.csproj -c Release -r win-${{matrix.platform}} -o artifacts\aot\ComputeSharp.Tests.GlobalStatements -v n
-    - if: matrix.platform == 'x64'
-      name: Run ComputeSharp.Tests.GlobalStatements
+    - name: Run ComputeSharp.Tests.GlobalStatements
       run: artifacts\aot\ComputeSharp.Tests.GlobalStatements\ComputeSharp.Tests.GlobalStatements.exe
     - name: Publish ComputeSharp.Tests.Internals with NativeAOT
       run: dotnet publish tests\ComputeSharp.Tests.Internals\ComputeSharp.Tests.Internals.csproj -c Release -r win-${{matrix.platform}} -o artifacts\aot\ComputeSharp.Tests.Internals -v n
-    - if: matrix.platform == 'x64'
-      name: Run ComputeSharp.Tests.Internals
+    - name: Run ComputeSharp.Tests.Internals
       run: artifacts\aot\ComputeSharp.Tests.Internals\ComputeSharp.Tests.Internals.exe --output Detailed
 
       # DirectX 12 device lost unit tests (run one class at a time, same as above)
     - name: Publish ComputeSharp.Tests.DeviceLost with NativeAOT
       run: dotnet publish tests\ComputeSharp.Tests.DeviceLost\ComputeSharp.Tests.DeviceLost.csproj -c Release -r win-${{matrix.platform}} -o artifacts\aot\ComputeSharp.Tests.DeviceLost -v n
-    - if: matrix.platform == 'x64'
-      name: Run ComputeSharp.Tests.DeviceLost "DeviceDisposal"
+    - name: Run ComputeSharp.Tests.DeviceLost "DeviceDisposal"
       run: artifacts\aot\ComputeSharp.Tests.DeviceLost\ComputeSharp.Tests.DeviceLost.exe --filter "ClassName=ComputeSharp.Tests.DeviceLost.DeviceDisposalTests" --output Detailed
-    - if: matrix.platform == 'x64'
-      name: Run ComputeSharp.Tests.DeviceLost "DeviceLost"
+    - name: Run ComputeSharp.Tests.DeviceLost "DeviceLost"
       run: artifacts\aot\ComputeSharp.Tests.DeviceLost\ComputeSharp.Tests.DeviceLost.exe --filter "ClassName=ComputeSharp.Tests.DeviceLost.DeviceLostTests" --output Detailed
-    - if: matrix.platform == 'x64'
-      name: Run ComputeSharp.Tests.DeviceLost "GetDefaultDevice"
+    - name: Run ComputeSharp.Tests.DeviceLost "GetDefaultDevice"
       run: artifacts\aot\ComputeSharp.Tests.DeviceLost\ComputeSharp.Tests.DeviceLost.exe --filter "ClassName=ComputeSharp.Tests.DeviceLost.GetDefaultDeviceTests" --output Detailed
 
       # D2D1 unit tests
     - name: Publish ComputeSharp.D2D1.Tests with NativeAOT
       run: dotnet publish tests\ComputeSharp.D2D1.Tests\ComputeSharp.D2D1.Tests.csproj -c Release -r win-${{matrix.platform}} -o artifacts\aot\ComputeSharp.D2D1.Tests -v n
-    - if: matrix.platform == 'x64'
-      name: Run ComputeSharp.D2D1.Tests
+    - name: Run ComputeSharp.D2D1.Tests
       run: artifacts\aot\ComputeSharp.D2D1.Tests\ComputeSharp.D2D1.Tests.exe --output Detailed
     - name: Publish ComputeSharp.D2D1.Tests.AssemblyLevelAttributes with NativeAOT
       run: dotnet publish tests\ComputeSharp.D2D1.Tests.AssemblyLevelAttributes\ComputeSharp.D2D1.Tests.AssemblyLevelAttributes.csproj -c Release -r win-${{matrix.platform}} -o artifacts\aot\ComputeSharp.D2D1.Tests.AssemblyLevelAttributes -v n
-    - if: matrix.platform == 'x64'
-      name: Run ComputeSharp.D2D1.Tests.AssemblyLevelAttributes
+    - name: Run ComputeSharp.D2D1.Tests.AssemblyLevelAttributes
       run: artifacts\aot\ComputeSharp.D2D1.Tests.AssemblyLevelAttributes\ComputeSharp.D2D1.Tests.AssemblyLevelAttributes.exe --output Detailed
 
       # D2D1 WinAppSDK unit tests. The test app has to run from its own directory, and as it's a GUI
       # application, its output also has to be piped, so that PowerShell waits for it to complete.
     - name: Publish ComputeSharp.D2D1.WinUI.Tests with NativeAOT
       run: dotnet publish tests\ComputeSharp.D2D1.WinUI.Tests\ComputeSharp.D2D1.WinUI.Tests.csproj -c Release -r win-${{matrix.platform}} -o artifacts\aot\ComputeSharp.D2D1.WinUI.Tests -v n
-    - if: matrix.platform == 'x64'
-      name: Run ComputeSharp.D2D1.WinUI.Tests
+    - name: Run ComputeSharp.D2D1.WinUI.Tests
       working-directory: artifacts\aot\ComputeSharp.D2D1.WinUI.Tests
       run: .\ComputeSharp.D2D1.WinUI.Tests.exe --output Detailed | Out-Host
 
@@ -267,7 +257,7 @@ jobs:
     strategy:
       matrix:
         platform: [x64, arm64]
-    runs-on: windows-2025
+    runs-on: ${{matrix.platform == 'arm64' && 'windows-11-arm' || 'windows-2025'}}
     env:
       CI_RUNNER_SAMPLES_INTEGRATION_TESTS: true
     steps:
@@ -275,6 +265,8 @@ jobs:
       uses: actions/checkout@v4
     - name: Add msbuild to PATH
       uses: microsoft/setup-msbuild@v2
+      with:
+        msbuild-architecture: ${{matrix.platform == 'arm64' && 'arm64' || 'x86'}}
       
       # Publish the NativeAOT CLI sample (optimized for speed)
     - name: Publish ComputeSharp.SwapChain.Cli with NativeAOT (speed)
@@ -282,14 +274,13 @@ jobs:
         $env:COMPUTESHARP_SWAPCHAIN_CLI_PUBLISH_AOT='true';
         dotnet publish samples\ComputeSharp.SwapChain.Cli\ComputeSharp.SwapChain.Cli.csproj -r win-${{matrix.platform}} -v n
       
-      # If on x64, also run it (this script will launch it and let it run for 2 seconds, before closing it).
+      # Also run it (this script will launch it and let it run for 2 seconds, before closing it).
       # Note: for this and all other equivalent tests below, we're only throwing on failures that are not
       # -1073741510 (STATUS_CONTROL_C_EXIT). That error is sometimes thrown when running the test in the CI.
       # We don't want to fail in that case, as it still means the sample has in fact ran with no problems.
-    - if: matrix.platform == 'x64'
-      name: Run ComputeSharp.SwapChain.Cli (speed)
+    - name: Run ComputeSharp.SwapChain.Cli (speed)
       run: >
-        $process = (Start-Process samples\ComputeSharp.SwapChain.Cli\bin\Release\net10.0\win-x64\publish\computesharp.cli.exe -PassThru -NoNewWindow);
+        $process = (Start-Process samples\ComputeSharp.SwapChain.Cli\bin\Release\net10.0\win-${{matrix.platform}}\publish\computesharp.cli.exe -PassThru -NoNewWindow);
         sleep -Seconds 2;
         try
         {
@@ -317,11 +308,10 @@ jobs:
         git clean -fdx;
         dotnet publish samples\ComputeSharp.SwapChain.Cli\ComputeSharp.SwapChain.Cli.csproj -r win-${{matrix.platform}} -v n
       
-      # Again only on x64, also run the sample and validate it works correctly
-    - if: matrix.platform == 'x64'
-      name: Run ComputeSharp.SwapChain.Cli (size)
+      # Run this version of the sample as well, to validate it works correctly
+    - name: Run ComputeSharp.SwapChain.Cli (size)
       run: >
-        $process = (Start-Process samples\ComputeSharp.SwapChain.Cli\bin\Release\net10.0\win-x64\publish\computesharp.cli.exe -PassThru -NoNewWindow);
+        $process = (Start-Process samples\ComputeSharp.SwapChain.Cli\bin\Release\net10.0\win-${{matrix.platform}}\publish\computesharp.cli.exe -PassThru -NoNewWindow);
         sleep -Seconds 2;
         try
         {
@@ -349,11 +339,10 @@ jobs:
         msbuild samples\ComputeSharp.SwapChain.D2D1.Cli\ComputeSharp.SwapChain.D2D1.Cli.csproj /restore -t:publish
         /p:Configuration=Release /p:Platform=${{matrix.platform}} /p:RuntimeIdentifier=win-${{matrix.platform}}
       
-      # Just like for the DX12 sample, run it on x64 to validate it works correctly
-    - if: matrix.platform == 'x64'
-      name: Run ComputeSharp.SwapChain.D2D1.Cli (R2R)
+      # Just like for the DX12 sample, run it to validate it works correctly
+    - name: Run ComputeSharp.SwapChain.D2D1.Cli (R2R)
       run: >
-        $process = (Start-Process samples\ComputeSharp.SwapChain.D2D1.Cli\bin\x64\Release\net10.0-windows10.0.26100\win-x64\publish\computesharp.d2d1.cli.exe -PassThru);
+        $process = (Start-Process samples\ComputeSharp.SwapChain.D2D1.Cli\bin\${{matrix.platform}}\Release\net10.0-windows10.0.26100\win-${{matrix.platform}}\publish\computesharp.d2d1.cli.exe -PassThru);
         sleep -Seconds 2;
         try
         {
@@ -373,10 +362,9 @@ jobs:
         /p:Configuration=Release /p:Platform=${{matrix.platform}} /p:RuntimeIdentifier=win-${{matrix.platform}}
         
       # Verify that the Win2D NativeAOT sample also runs correctly
-    - if: matrix.platform == 'x64'
-      name: Run ComputeSharp.SwapChain.D2D1.Cli (NativeAOT)
+    - name: Run ComputeSharp.SwapChain.D2D1.Cli (NativeAOT)
       run: >
-        $process = (Start-Process samples\ComputeSharp.SwapChain.D2D1.Cli\bin\x64\Release\net10.0-windows10.0.26100\win-x64\publish\computesharp.d2d1.cli.exe -PassThru);
+        $process = (Start-Process samples\ComputeSharp.SwapChain.D2D1.Cli\bin\${{matrix.platform}}\Release\net10.0-windows10.0.26100\win-${{matrix.platform}}\publish\computesharp.d2d1.cli.exe -PassThru);
         sleep -Seconds 2;
         try
         {
@@ -390,28 +378,27 @@ jobs:
     - name: Publish ComputeSharp.NativeLibrary
       run: dotnet publish samples\ComputeSharp.NativeLibrary\ComputeSharp.NativeLibrary.csproj -r win-${{matrix.platform}} -v n
 
-      # Publish the WinRT component with NativeAOT as well
-    - if: matrix.platform == 'x64'
-      name: Publish ComputeSharp.NativeLibrary.WinRT
+      # Publish the WinRT component with NativeAOT as well.
+      # Note: the arm64 publishing steps below only work on arm64 runners, as the analyzers are built for the same
+      # architecture as the sample (they would fail to load into an x64 compiler if cross compiling, with CS8034).
+    - name: Publish ComputeSharp.NativeLibrary.WinRT
       run: >
         msbuild samples\ComputeSharp.NativeLibrary.WinRT\ComputeSharp.NativeLibrary.WinRT.csproj /restore -t:publish
         /p:Configuration=Release /p:Platform=${{matrix.platform}} /p:RuntimeIdentifier=win-${{matrix.platform}}
       
       # Publish the WinUI 3 sample app with NativeAOT
-    - if: matrix.platform == 'x64'
-      name: Publish ComputeSharp.SwapChain.WinUI
+    - name: Publish ComputeSharp.SwapChain.WinUI
       run: >
         msbuild samples\ComputeSharp.SwapChain.WinUI\ComputeSharp.SwapChain.WinUI.csproj /restore -t:publish
         /p:Configuration=Release /p:Platform=${{matrix.platform}} /p:RuntimeIdentifier=win-${{matrix.platform}}
 
       # Publish the D2D1 UWP (CoreApplication) sample app with NativeAOT
-    - if: matrix.platform == 'x64'
-      name: Publish ComputeSharp.SwapChain.D2D1.Uwp
+    - name: Publish ComputeSharp.SwapChain.D2D1.Uwp
       run: >
         msbuild samples\ComputeSharp.SwapChain.D2D1.Uwp\ComputeSharp.SwapChain.D2D1.Uwp.csproj /restore -t:publish
         /p:Configuration=Release /p:Platform=${{matrix.platform}} /p:RuntimeIdentifier=win-${{matrix.platform}}
 
-      # Publish the D2D1 UWP sample app again with NativeAOT, with Xbox support
+      # Publish the D2D1 UWP sample app again with NativeAOT, with Xbox support (Xbox is x64 only)
     - if: matrix.platform == 'x64'
       name: Publish ComputeSharp.SwapChain.D2D1.Uwp (Xbox)
       run: >
