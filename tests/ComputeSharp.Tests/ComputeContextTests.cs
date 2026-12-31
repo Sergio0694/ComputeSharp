@@ -1166,122 +1166,133 @@ public partial class ComputeContextTests
 
     [CombinatorialTestMethod]
     [AllDevices]
-    [ExpectedException(typeof(InvalidOperationException), AllowDerivedTypes = false)]
     public void Barrier_WithoutPreviousDispatches_ThrowsException(Device device)
     {
-        using ReadWriteBuffer<int> buffer = device.Get().AllocateReadWriteBuffer<int>(64);
+        GraphicsDevice graphicsDevice = device.Get();
 
-        using (ComputeContext context = device.Get().CreateComputeContext())
+        using ReadWriteBuffer<int> buffer = graphicsDevice.AllocateReadWriteBuffer<int>(64);
+
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
         {
-            context.Barrier(buffer);
-        }
+            using ComputeContext context = graphicsDevice.CreateComputeContext();
 
-        Assert.Fail();
+            context.Barrier(buffer);
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
-    [ExpectedException(typeof(InvalidOperationException), AllowDerivedTypes = false)]
     public void For_AfterDispose_ThrowsException(Device device)
     {
-        using ReadWriteBuffer<int> buffer = device.Get().AllocateReadWriteBuffer<int>(128);
+        GraphicsDevice graphicsDevice = device.Get();
 
-        ComputeContext context = device.Get().CreateComputeContext();
+        using ReadWriteBuffer<int> buffer = graphicsDevice.AllocateReadWriteBuffer<int>(128);
 
-        context.Dispose();
-        context.For(512, new OffsetComputeShader(buffer, 0));
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            ComputeContext context = graphicsDevice.CreateComputeContext();
 
-        Assert.Fail();
+            context.Dispose();
+            context.For(512, new OffsetComputeShader(buffer, 0));
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
-    [ExpectedException(typeof(InvalidOperationException), AllowDerivedTypes = false)]
     public async Task For_AfterDisposeAsync_ThrowsException(Device device)
     {
-        using ReadWriteBuffer<int> buffer = device.Get().AllocateReadWriteBuffer<int>(128);
+        GraphicsDevice graphicsDevice = device.Get();
 
-        ComputeContext context = device.Get().CreateComputeContext();
+        using ReadWriteBuffer<int> buffer = graphicsDevice.AllocateReadWriteBuffer<int>(128);
 
-        await context.DisposeAsync();
+        _ = await Assert.ThrowsExactlyAsync<InvalidOperationException>(async () =>
+        {
+            ComputeContext context = graphicsDevice.CreateComputeContext();
 
-        context.For(512, new OffsetComputeShader(buffer, 0));
+            await context.DisposeAsync();
 
-        Assert.Fail();
+            context.For(512, new OffsetComputeShader(buffer, 0));
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(InvalidOperationException), AllowDerivedTypes = false)]
     public void DefaultContext_GetGraphicsDevice_ThrowsException()
     {
-        _ = default(ComputeContext).GraphicsDevice;
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            _ = default(ComputeContext).GraphicsDevice;
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
-    [ExpectedException(typeof(InvalidOperationException), AllowDerivedTypes = false)]
     public void DefaultContext_Barrier_ThrowsException(Device device)
     {
         using ReadWriteBuffer<int> buffer = device.Get().AllocateReadWriteBuffer<int>(64);
 
-        using ComputeContext context = default;
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            using ComputeContext context = default;
 
-        context.Barrier(buffer);
-
-        Assert.Fail();
+            context.Barrier(buffer);
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
-    [ExpectedException(typeof(InvalidOperationException), AllowDerivedTypes = false)]
     public void DefaultContext_Clear_ThrowsException(Device device)
     {
         using ReadWriteBuffer<int> buffer = device.Get().AllocateReadWriteBuffer<int>(64);
 
-        using ComputeContext context = default;
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            using ComputeContext context = default;
 
-        context.Clear(buffer);
-
-        Assert.Fail();
+            context.Clear(buffer);
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(InvalidOperationException), AllowDerivedTypes = false)]
     public void DefaultContext_For_ThrowsException()
     {
-        using ComputeContext context = default;
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            using ComputeContext context = default;
 
-        context.For(32, 1, 1, default(OffsetComputeShader));
-
-        Assert.Fail();
+            context.For(32, 1, 1, default(OffsetComputeShader));
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
-    [ExpectedException(typeof(InvalidOperationException), AllowDerivedTypes = false)]
     public void DefaultContext_ForEach_ThrowsException(Device device)
     {
         using ReadWriteTexture2D<Rgba32, float4> texture = device.Get().AllocateReadWriteTexture2D<Rgba32, float4>(128, 128);
 
-        using ComputeContext context = default;
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            using ComputeContext context = default;
 
-        context.ForEach(texture, default(ColorPixelShader));
-
-        Assert.Fail();
+            context.ForEach(texture, default(ColorPixelShader));
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(InvalidOperationException), AllowDerivedTypes = false)]
     public void DefaultContext_Dispose_ThrowsException()
     {
-        using ComputeContext context = default;
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            using ComputeContext context = default;
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(InvalidOperationException), AllowDerivedTypes = false)]
     public async Task DefaultContext_DisposeAsync_ThrowsException()
     {
-        await using ComputeContext context = default;
+        _ = await Assert.ThrowsExactlyAsync<InvalidOperationException>(async () =>
+        {
+            await using ComputeContext context = default;
+        });
     }
 
     [AutoConstructor]

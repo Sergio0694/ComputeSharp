@@ -80,41 +80,41 @@ public partial class PixelShaderEffectTests
     }
 
     [TestMethod]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void SourcesOutOfRange_ThrowsArgumentOutOfRangeException()
     {
         using PixelShaderEffect<ShaderWith0Inputs> effect0 = new();
 
-        _ = Assert.ThrowsException<ArgumentOutOfRangeException>(() => effect0.Sources[0] = null);
-        _ = Assert.ThrowsException<ArgumentOutOfRangeException>(() => effect0.Sources[1] = null);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => effect0.Sources[0] = null);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => effect0.Sources[1] = null);
 
         using PixelShaderEffect<ShaderWith1Input> effect1 = new();
 
         effect1.Sources[0] = null;
 
-        _ = Assert.ThrowsException<ArgumentOutOfRangeException>(() => effect1.Sources[1] = null);
-        _ = Assert.ThrowsException<ArgumentOutOfRangeException>(() => effect1.Sources[2] = null);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => effect1.Sources[1] = null);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => effect1.Sources[2] = null);
 
-        using PixelShaderEffect<ShaderWith1Input> effect2 = new();
+        using PixelShaderEffect<ShaderWith2Inputs> effect2 = new();
 
         effect2.Sources[0] = null;
         effect2.Sources[1] = null;
 
-        _ = Assert.ThrowsException<ArgumentOutOfRangeException>(() => effect2.Sources[2] = null);
-        _ = Assert.ThrowsException<ArgumentOutOfRangeException>(() => effect2.Sources[3] = null);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => effect2.Sources[2] = null);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => effect2.Sources[3] = null);
     }
 
     [TestMethod]
-    [ExpectedException(typeof(ArgumentNullException))]
     public void NullTransformMapper_UnrealizedEffect_ThrowsArgumentNullException()
     {
         using PixelShaderEffect<ShaderWith0Inputs> effect = new();
 
-        effect.TransformMapper = null!;
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            effect.TransformMapper = null!;
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(ArgumentNullException))]
     public void NullTransformMapper_RealizedEffect_ThrowsArgumentNullException()
     {
         using PixelShaderEffect<ShaderWith0Inputs> effect = new();
@@ -125,11 +125,13 @@ public partial class PixelShaderEffectTests
             drawingSession.DrawImage(effect);
         }
 
-        effect.TransformMapper = null!;
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            effect.TransformMapper = null!;
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(Exception), AllowDerivedTypes = true)]
     public unsafe void GraphCycle_IsDetectedCorrectly()
     {
         using PixelShaderEffect<ShaderWith0Inputs> effect1 = new();
@@ -167,7 +169,10 @@ public partial class PixelShaderEffectTests
         // the effect, because in that case we'd still get an exception from D2D, even if the
         // effect from ComputeSharp failed to detect a graph cycle. We want to make sure the
         // detection and subsequent error is coming from our wrapper, not from D2D's logic.
-        Win2DHelper.GetD2DImage(effect5, new CanvasDevice(), d2D1Image.GetAddressOf());
+        _ = Assert.Throws<Exception>(() =>
+        {
+            Win2DHelper.GetD2DImage(effect5, new CanvasDevice(), d2D1Image.GetAddressOf());
+        });
     }
 
     [TestMethod]
@@ -345,7 +350,6 @@ public partial class PixelShaderEffectTests
     }
 
     [TestMethod]
-    [ExpectedException(typeof(Exception), AllowDerivedTypes = true)]
     public unsafe void Interop_IsWrapperUnregisteredCorrectly_FromExplicitDispose_FailsWithNoDevice()
     {
         using ComPtr<ID2D1Image> d2D1Image = default;
@@ -355,11 +359,13 @@ public partial class PixelShaderEffectTests
             Win2DHelper.GetD2DImage(effect, new CanvasDevice(), d2D1Image.GetAddressOf());
         }
 
-        _ = Win2DHelper.GetOrCreate(d2D1Image.Get());
+        _ = Assert.Throws<Exception>(() =>
+        {
+            _ = Win2DHelper.GetOrCreate(d2D1Image.Get());
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(Exception), AllowDerivedTypes = true)]
     public unsafe void Interop_IsWrapperUnregisteredCorrectly_FromFinalizer_FailsWithNoDevice()
     {
         using ComPtr<ID2D1Image> d2D1Image = default;
@@ -377,7 +383,10 @@ public partial class PixelShaderEffectTests
         GC.Collect();
         GC.WaitForPendingFinalizers();
 
-        _ = Win2DHelper.GetOrCreate(d2D1Image.Get());
+        _ = Assert.Throws<Exception>(() =>
+        {
+            _ = Win2DHelper.GetOrCreate(d2D1Image.Get());
+        });
     }
 
     [TestMethod]

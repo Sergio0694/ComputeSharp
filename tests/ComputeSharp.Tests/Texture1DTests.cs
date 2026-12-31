@@ -41,10 +41,14 @@ public partial class Texture1DTests
     [Data(-1)]
     [Data(0)]
     [Data(-14)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void Allocate_Uninitialized_Fail(Device device, Type textureType, int width)
     {
-        using Texture1D<float> texture = device.Get().AllocateTexture1D<float>(textureType, width);
+        GraphicsDevice graphicsDevice = device.Get();
+
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            using Texture1D<float> texture = graphicsDevice.AllocateTexture1D<float>(textureType, width);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -72,14 +76,16 @@ public partial class Texture1DTests
     [AllDevices]
     [Resource(typeof(ReadOnlyTexture1D<>))]
     [Resource(typeof(ReadWriteTexture1D<>))]
-    [ExpectedException(typeof(ObjectDisposedException))]
     public void UsageAfterDispose(Device device, Type textureType)
     {
         using Texture1D<float> texture = device.Get().AllocateTexture1D<float>(textureType, 10);
 
         texture.Dispose();
 
-        _ = texture.ToArray();
+        _ = Assert.ThrowsExactly<ObjectDisposedException>(() =>
+        {
+            _ = texture.ToArray();
+        });
     }
 
     [CombinatorialTestMethod]
@@ -119,12 +125,14 @@ public partial class Texture1DTests
     [Data(64, 1)]
     [Data(12, 200)]
     [Data(80, 40)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void GetData_RangeToArray_Fail(Device device, Type textureType, int x, int width)
     {
         using Texture1D<float> texture = device.Get().AllocateTexture1D<float>(textureType, 64);
 
-        _ = texture.ToArray(x, width);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            _ = texture.ToArray(x, width);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -165,7 +173,6 @@ public partial class Texture1DTests
     [Data(128, 1)]
     [Data(12, -20)]
     [Data(0, -40)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void GetData_RangeToVoid_Fail(Device device, Type textureType, int x, int width)
     {
         float[] array = Enumerable.Range(0, 128).Select(static i => (float)i).ToArray();
@@ -174,7 +181,10 @@ public partial class Texture1DTests
 
         float[] result = new float[128];
 
-        texture.CopyTo(result, x, width);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            texture.CopyTo(result, x, width);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -243,7 +253,6 @@ public partial class Texture1DTests
     [Data(512, 512, 0, 450, 128)]
     [Data(512, 512, -1, 0, 128)]
     [Data(512, 512, 0, -1, 128)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void CopyTo_TextureToVoid_Fail(
         Device device,
         Type sourceType,
@@ -257,7 +266,10 @@ public partial class Texture1DTests
         using Texture1D<float> source = device.Get().AllocateTexture1D<float>(sourceType, sourceWidth);
         using Texture1D<float> destination = device.Get().AllocateTexture1D<float>(destinationType, destinationWidth, AllocationMode.Clear);
 
-        source.CopyTo(destination, sourceOffsetX, destinationOffsetX, copyWidth);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            source.CopyTo(destination, sourceOffsetX, destinationOffsetX, copyWidth);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -328,7 +340,6 @@ public partial class Texture1DTests
     [Data(512, 512, 0, 450, 128)]
     [Data(512, 512, -1, 0, 128)]
     [Data(512, 512, 0, -1, 128)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void CopyFrom_TextureToVoid_Fail(
         Device device,
         Type sourceType,
@@ -342,7 +353,10 @@ public partial class Texture1DTests
         using Texture1D<float> source = device.Get().AllocateTexture1D<float>(sourceType, sourceWidth);
         using Texture1D<float> destination = device.Get().AllocateTexture1D<float>(destinationType, destinationWidth, AllocationMode.Clear);
 
-        destination.CopyFrom(source, sourceOffsetX, destinationOffsetX, copyWidth);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            destination.CopyFrom(source, sourceOffsetX, destinationOffsetX, copyWidth);
+        });
     }
 
     [CombinatorialTestMethod]

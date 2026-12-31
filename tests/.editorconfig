@@ -6,3 +6,6 @@ dotnet_naming_rule.private_fields_must_be_pascal_case.severity                  
 dotnet_naming_rule.constant_fields_must_be_pascal_case.severity                   = none
 dotnet_naming_rule.static_readonly_fields_must_be_pascal_case.severity            = none
 dotnet_naming_rule.non_private_fields_must_be_pascal_case.severity                = none
+
+# Tests asserting that some code throws use block bodied lambdas, to keep that code on its own line
+dotnet_diagnostic.IDE0053.severity = none

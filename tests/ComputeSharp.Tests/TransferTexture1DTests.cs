@@ -50,24 +50,30 @@ public partial class TransferTexture1DTests
     [Data(-1)]
     [Data(0)]
     [Data(-14)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void Allocate_Uninitialized_Fail(Device device, Type textureType, int width)
     {
-        using TransferTexture1D<float> texture = device.Get().AllocateTransferTexture1D<float>(textureType, width);
+        GraphicsDevice graphicsDevice = device.Get();
+
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            using TransferTexture1D<float> texture = graphicsDevice.AllocateTransferTexture1D<float>(textureType, width);
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
     [Resource(typeof(UploadTexture1D<>))]
     [Resource(typeof(ReadBackTexture1D<>))]
-    [ExpectedException(typeof(ObjectDisposedException))]
     public void UsageAfterDispose(Device device, Type textureType)
     {
         using TransferTexture1D<float> texture = device.Get().AllocateTransferTexture1D<float>(textureType, 32);
 
         texture.Dispose();
 
-        _ = texture.Span;
+        _ = Assert.ThrowsExactly<ObjectDisposedException>(() =>
+        {
+            _ = texture.Span;
+        });
     }
 
     [CombinatorialTestMethod]

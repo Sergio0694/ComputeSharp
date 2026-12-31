@@ -92,7 +92,6 @@ partial class Texture3DTests
     [Data(typeof(Rg32), typeof(float2))]
     [Data(typeof(Rgba32), typeof(float4))]
     [Data(typeof(Rgba64), typeof(float4))]
-    [ExpectedException(typeof(InvalidOperationException))]
     public void AsReadOnly_InvalidState_ThrowInvalidOperationException(Device device, Type t, Type tPixel)
     {
         static void Test<T, TPixel>(Device device)
@@ -101,9 +100,10 @@ partial class Texture3DTests
         {
             using ReadWriteTexture3D<T, TPixel> texture = device.Get().AllocateReadWriteTexture3D<T, TPixel>(32, 32, 2);
 
-            _ = texture.AsReadOnly();
-
-            Assert.Fail();
+            _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+            {
+                _ = texture.AsReadOnly();
+            });
         }
 
         TestHelper.Run(Test<Rgba32, float4>, t, tPixel, device);

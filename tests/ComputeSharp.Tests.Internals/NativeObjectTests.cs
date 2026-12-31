@@ -21,7 +21,7 @@ public class NativeObjectTests
 
         Assert.IsFalse(leaseTaken);
 
-        _ = Assert.ThrowsException<ObjectDisposedException>(() => obj.GetReferenceTracker().GetLease());
+        _ = Assert.ThrowsExactly<ObjectDisposedException>(() => obj.GetReferenceTracker().GetLease());
     }
 
     [TestMethod]

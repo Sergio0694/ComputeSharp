@@ -446,17 +446,21 @@ namespace ComputeSharp.D2D1.Tests
         }
 
         [TestMethod]
-        [ExpectedException(typeof(ArgumentException))]
         public void GetBytecode_FromEmbeddedBytecode_WithPackMatrixColumnMajor()
         {
-            _ = D2D1PixelShader.LoadBytecode<ShaderWithEmbeddedBytecode>(D2D1CompileOptions.Default | D2D1CompileOptions.PackMatrixColumnMajor);
+            _ = Assert.ThrowsExactly<ArgumentException>(() =>
+            {
+                _ = D2D1PixelShader.LoadBytecode<ShaderWithEmbeddedBytecode>(D2D1CompileOptions.Default | D2D1CompileOptions.PackMatrixColumnMajor);
+            });
         }
 
         [TestMethod]
-        [ExpectedException(typeof(ArgumentException))]
         public void GetBytecode_FromEmbeddedBytecode_WithTargetProfileAndPackMatrixColumnMajor()
         {
-            _ = D2D1PixelShader.LoadBytecode<ShaderWithEmbeddedBytecode>(D2D1ShaderProfile.PixelShader40Level91, D2D1CompileOptions.Default | D2D1CompileOptions.PackMatrixColumnMajor);
+            _ = Assert.ThrowsExactly<ArgumentException>(() =>
+            {
+                _ = D2D1PixelShader.LoadBytecode<ShaderWithEmbeddedBytecode>(D2D1ShaderProfile.PixelShader40Level91, D2D1CompileOptions.Default | D2D1CompileOptions.PackMatrixColumnMajor);
+            });
         }
 
         [D2DInputCount(3)]
@@ -848,14 +852,14 @@ namespace ComputeSharp.D2D1.Tests
         [DataRow(0)]
         [DataRow(4)]
         [DataRow(27)]
-        [ExpectedException(typeof(ArgumentOutOfRangeException))]
         public void GetConstantBuffer_BufferTooShort(int size)
         {
             byte[] buffer = new byte[size];
 
-            _ = D2D1PixelShader.CreateFromConstantBuffer<ShaderWithScalarVectorAndMatrixTypes>(buffer);
-
-            Assert.Fail();
+            _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+            {
+                _ = D2D1PixelShader.CreateFromConstantBuffer<ShaderWithScalarVectorAndMatrixTypes>(buffer);
+            });
         }
 
         [TestMethod]
@@ -908,16 +912,16 @@ namespace ComputeSharp.D2D1.Tests
         [DataRow(0)]
         [DataRow(4)]
         [DataRow(27)]
-        [ExpectedException(typeof(ArgumentException))]
         public void GetConstantBuffer_Span_DestinationTooShort(int size)
         {
             GetShaderWithScalarVectorAndMatrixTypes(out ShaderWithScalarVectorAndMatrixTypes shader);
 
             byte[] buffer = new byte[size];
 
-            _ = D2D1PixelShader.GetConstantBuffer(in shader, buffer);
-
-            Assert.Fail();
+            _ = Assert.ThrowsExactly<ArgumentException>(() =>
+            {
+                _ = D2D1PixelShader.GetConstantBuffer(in shader, buffer);
+            });
         }
 
         [TestMethod]
@@ -1053,10 +1057,12 @@ namespace ComputeSharp.D2D1.Tests
         }
 
         [TestMethod]
-        [ExpectedException(typeof(ArgumentNullException), AllowDerivedTypes = false)]
         public unsafe void SetConstantBufferForD2D1DrawInfo_NullD2D1DrawInfo()
         {
-            D2D1PixelShader.SetConstantBufferForD2D1DrawInfo<InvertEffect>(null, default);
+            _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+            {
+                D2D1PixelShader.SetConstantBufferForD2D1DrawInfo<InvertEffect>(null, default);
+            });
         }
 
         [TestMethod]

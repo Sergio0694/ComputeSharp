@@ -45,24 +45,30 @@ public partial class TransferBufferTests
     [Resource(typeof(ReadBackBuffer<>))]
     [Data(-247824)]
     [Data(-1)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void Allocate_Uninitialized_Fail(Device device, Type bufferType, int length)
     {
-        using TransferBuffer<float> buffer = device.Get().AllocateTransferBuffer<float>(bufferType, length);
+        GraphicsDevice graphicsDevice = device.Get();
+
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            using TransferBuffer<float> buffer = graphicsDevice.AllocateTransferBuffer<float>(bufferType, length);
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
     [Resource(typeof(UploadBuffer<>))]
     [Resource(typeof(ReadBackBuffer<>))]
-    [ExpectedException(typeof(ObjectDisposedException))]
     public void UsageAfterDispose(Device device, Type bufferType)
     {
         using TransferBuffer<float> buffer = device.Get().AllocateTransferBuffer<float>(bufferType, 128);
 
         buffer.Dispose();
 
-        _ = buffer.Span;
+        _ = Assert.ThrowsExactly<ObjectDisposedException>(() =>
+        {
+            _ = buffer.Span;
+        });
     }
 
     [CombinatorialTestMethod]

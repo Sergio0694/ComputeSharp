@@ -53,10 +53,12 @@ public unsafe class AllocationServicesTests
     }
 
     [TestMethod]
-    [ExpectedException(typeof(ArgumentNullException))]
     public void ConfigureAllocationFactory_ValidatesArgument()
     {
-        AllocationServices.ConfigureAllocatorFactory(null!);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            AllocationServices.ConfigureAllocatorFactory(null!);
+        });
     }
 
     [CombinatorialTestMethod]

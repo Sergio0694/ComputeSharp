@@ -155,14 +155,16 @@ public class ImagingTests
     [Data(3840, 2562)]
     [Data(3839, 2560)]
     [Data(3844, 2564)]
-    [ExpectedException(typeof(ArgumentException))]
     public void LoadAsRgba32_FromStream_WithUploadTexture_SizeMismatch(Device device, int width, int height)
     {
         string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
 
         using UploadTexture2D<Rgba32> upload = device.Get().AllocateUploadTexture2D<Rgba32>(width, height);
 
-        upload.Load(path);
+        _ = Assert.ThrowsExactly<ArgumentException>(() =>
+        {
+            upload.Load(path);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -277,20 +279,28 @@ public class ImagingTests
     [Device(Device.Warp)]
     [Resource(typeof(ReadOnlyTexture2D<,>))]
     [Resource(typeof(ReadWriteTexture2D<,>))]
-    [ExpectedException(typeof(ArgumentNullException))]
     public void LoadAsRgba32_WithNullPath(Device device, Type textureType)
     {
-        using Texture2D<Rgba32> texture = device.Get().LoadTexture2D<Rgba32, float4>(textureType, typeof(string), null!);
+        GraphicsDevice graphicsDevice = device.Get();
+
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            using Texture2D<Rgba32> texture = graphicsDevice.LoadTexture2D<Rgba32, float4>(textureType, typeof(string), null!);
+        });
     }
 
     [CombinatorialTestMethod]
     [Device(Device.Warp)]
     [Resource(typeof(ReadOnlyTexture2D<,>))]
     [Resource(typeof(ReadWriteTexture2D<,>))]
-    [ExpectedException(typeof(ArgumentNullException))]
     public void LoadAsRgba32_WithNullStream(Device device, Type textureType)
     {
-        using Texture2D<Rgba32> texture = device.Get().LoadTexture2D<Rgba32, float4>(textureType, (Stream)null!);
+        GraphicsDevice graphicsDevice = device.Get();
+
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            using Texture2D<Rgba32> texture = graphicsDevice.LoadTexture2D<Rgba32, float4>(textureType, (Stream)null!);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -428,7 +438,6 @@ public class ImagingTests
     [Device(Device.Warp)]
     [Resource(typeof(ReadOnlyTexture2D<,>))]
     [Resource(typeof(ReadWriteTexture2D<,>))]
-    [ExpectedException(typeof(ArgumentNullException))]
     public void SaveRgba32AsJpeg_ToFile_WithReadBackTexture_WithNullPath(Device device, Type textureType)
     {
         string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
@@ -438,14 +447,16 @@ public class ImagingTests
 
         texture.CopyTo(readback);
 
-        readback.Save(typeof(string), null!);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            readback.Save(typeof(string), null!);
+        });
     }
 
     [CombinatorialTestMethod]
     [Device(Device.Warp)]
     [Resource(typeof(ReadOnlyTexture2D<,>))]
     [Resource(typeof(ReadWriteTexture2D<,>))]
-    [ExpectedException(typeof(ArgumentNullException))]
     public void SaveRgba32AsJpeg_ToStream_WithReadBackTexture_WithNullStream(Device device, Type textureType)
     {
         string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
@@ -455,14 +466,16 @@ public class ImagingTests
 
         texture.CopyTo(readback);
 
-        readback.Save((Stream)null!, ImageFormat.Jpeg);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            readback.Save((Stream)null!, ImageFormat.Jpeg);
+        });
     }
 
     [CombinatorialTestMethod]
     [Device(Device.Warp)]
     [Resource(typeof(ReadOnlyTexture2D<,>))]
     [Resource(typeof(ReadWriteTexture2D<,>))]
-    [ExpectedException(typeof(ArgumentNullException))]
     public void SaveRgba32AsJpeg_ToBufferWriter_WithReadBackTexture_WithNullBufferWriter(Device device, Type textureType)
     {
         string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
@@ -472,7 +485,10 @@ public class ImagingTests
 
         texture.CopyTo(readback);
 
-        readback.Save((IBufferWriter<byte>)null!, ImageFormat.Jpeg);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            readback.Save((IBufferWriter<byte>)null!, ImageFormat.Jpeg);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -517,13 +533,15 @@ public class ImagingTests
     [Device(Device.Warp)]
     [Resource(typeof(ReadOnlyTexture2D<,>))]
     [Resource(typeof(ReadWriteTexture2D<,>))]
-    [ExpectedException(typeof(ArgumentNullException))]
     public void SaveRgba32AsJpeg_ToFile_WithNullPath(Device device, Type textureType)
     {
         string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
 
         using Texture2D<Rgba32> texture = device.Get().LoadTexture2D<Rgba32, float4>(textureType, typeof(string), path);
 
-        texture.Save(typeof(string), null!);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            texture.Save(typeof(string), null!);
+        });
     }
 }

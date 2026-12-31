@@ -45,14 +45,16 @@ public partial class DispatchTests
     [Data(8, 8, 0)]
     [Data(8, -3, 16)]
     [Data(-1, -1, -1)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void Verify_ThreadIds_OutOfRange(Device device, int x, int y, int z)
     {
-        using ReadWriteTexture3D<int4> buffer = device.Get().AllocateReadWriteTexture3D<int4>(50, 50, 50);
+        GraphicsDevice graphicsDevice = device.Get();
 
-        device.Get().For(x, y, z, new ThreadIdsShader(buffer));
+        using ReadWriteTexture3D<int4> buffer = graphicsDevice.AllocateReadWriteTexture3D<int4>(50, 50, 50);
 
-        Assert.Fail();
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            graphicsDevice.For(x, y, z, new ThreadIdsShader(buffer));
+        });
     }
 
     [AutoConstructor]

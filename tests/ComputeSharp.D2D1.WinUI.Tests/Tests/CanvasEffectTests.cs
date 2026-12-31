@@ -68,57 +68,46 @@ public partial class CanvasEffectTests
     }
 
     [TestMethod]
-    [ExpectedException(typeof(ArgumentException))]
     public void CanvasEffect_EffectSettingNotRegisteredOutputNode()
     {
         EffectSettingNotRegisteredOutputNode effect = new();
 
-        try
-        {
-            using CanvasRenderTarget renderTarget = new(new CanvasDevice(), 128, 128, 96.0f);
-            using CanvasDrawingSession drawingSession = renderTarget.CreateDrawingSession();
+        using CanvasRenderTarget renderTarget = new(new CanvasDevice(), 128, 128, 96.0f);
+        using CanvasDrawingSession drawingSession = renderTarget.CreateDrawingSession();
 
+        _ = Assert.ThrowsExactly<ArgumentException>(() =>
+        {
             drawingSession.DrawImage(effect);
-        }
-        catch
-        {
-            Assert.IsTrue(effect.WasConfigureEffectGraphCalled);
+        });
 
-            throw;
-        }
+        Assert.IsTrue(effect.WasConfigureEffectGraphCalled);
     }
 
     [TestMethod]
-    [ExpectedException(typeof(Exception), AllowDerivedTypes = true)]
     public void CanvasEffect_EffectNotRegisteringAnOutputNode()
     {
         const int COR_E_INVALIDOPERATION = unchecked((int)0x80131509);
 
         EffectNotRegisteringAnOutputNode effect = new();
 
-        try
-        {
-            using CanvasRenderTarget renderTarget = new(new CanvasDevice(), 128, 128, 96.0f);
-            using CanvasDrawingSession drawingSession = renderTarget.CreateDrawingSession();
+        using CanvasRenderTarget renderTarget = new(new CanvasDevice(), 128, 128, 96.0f);
+        using CanvasDrawingSession drawingSession = renderTarget.CreateDrawingSession();
 
+        // Note: this test should ideally expect an InvalidOperationException, as that's the exception type thrown
+        // by CanvasEffect. But it seems that CsWinRT isn't correctly forwarding the exception type in this case,
+        // and it ends up only throwing a COMException on the managed side. To work around this in this test, we
+        // can just expect a generic Exception and manually verify that the HRESULT is a match.
+        // See https://github.com/microsoft/CsWinRT/issues/1393 (and ideally update the test once that's fixed).
+        Exception exception = Assert.Throws<Exception>(() =>
+        {
             drawingSession.DrawImage(effect);
-        }
-        catch (Exception e)
-        {
-            // Note: this test should ideally expect and catch an InvalidOperationException, as that's the exception
-            // type thrown by CanvasEffect. But it seems that CsWinRT isn't correctly forwarding the exception type
-            // in this case, and it ends up only throwing a COMException on the managed side. To work around this in
-            // this test, we can just catch a generic Exception and manually verify that the HRESULT is a match.
-            // See https://github.com/microsoft/CsWinRT/issues/1393 (and ideally update the test once that's fixed).
-            Assert.AreEqual(COR_E_INVALIDOPERATION, e.HResult);
-            Assert.IsTrue(effect.WasConfigureEffectGraphCalled);
+        });
 
-            throw;
-        }
+        Assert.AreEqual(COR_E_INVALIDOPERATION, exception.HResult);
+        Assert.IsTrue(effect.WasConfigureEffectGraphCalled);
     }
 
     [TestMethod]
-    [ExpectedException(typeof(ArgumentException))]
     public void CanvasEffect_EffectRegisteringNodesMultipleTimes1()
     {
         EffectRegisteringNodesMultipleTimes1 effect = new();
@@ -126,11 +115,13 @@ public partial class CanvasEffectTests
         using CanvasRenderTarget renderTarget = new(new CanvasDevice(), 128, 128, 96.0f);
         using CanvasDrawingSession drawingSession = renderTarget.CreateDrawingSession();
 
-        drawingSession.DrawImage(effect);
+        _ = Assert.ThrowsExactly<ArgumentException>(() =>
+        {
+            drawingSession.DrawImage(effect);
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(ArgumentException))]
     public void CanvasEffect_EffectRegisteringNodesMultipleTimes2()
     {
         EffectRegisteringNodesMultipleTimes2 effect = new();
@@ -138,7 +129,10 @@ public partial class CanvasEffectTests
         using CanvasRenderTarget renderTarget = new(new CanvasDevice(), 128, 128, 96.0f);
         using CanvasDrawingSession drawingSession = renderTarget.CreateDrawingSession();
 
-        drawingSession.DrawImage(effect);
+        _ = Assert.ThrowsExactly<ArgumentException>(() =>
+        {
+            drawingSession.DrawImage(effect);
+        });
     }
 
     [TestMethod]
@@ -503,25 +497,25 @@ public partial class CanvasEffectTests
         protected override unsafe void BuildEffectGraph(CanvasEffectGraph effectGraph)
         {
             // Verify that if the effect graph is invalid, arguments are validated first
-            _ = Assert.ThrowsException<ArgumentNullException>(() => default(CanvasEffectGraph).RegisterNode(null!));
-            _ = Assert.ThrowsException<ArgumentNullException>(() => default(CanvasEffectGraph).RegisterNode(null!, new ColorSourceEffect()));
-            _ = Assert.ThrowsException<ArgumentNullException>(() => default(CanvasEffectGraph).RegisterNode(new CanvasEffectNode<ColorSourceEffect>(), null!));
-            _ = Assert.ThrowsException<ArgumentNullException>(() => default(CanvasEffectGraph).RegisterNode(null!, (ColorSourceEffect?)null!));
-            _ = Assert.ThrowsException<ArgumentNullException>(() => default(CanvasEffectGraph).RegisterOutputNode(null!));
-            _ = Assert.ThrowsException<ArgumentNullException>(() => default(CanvasEffectGraph).RegisterOutputNode(null!, new ColorSourceEffect()));
-            _ = Assert.ThrowsException<ArgumentNullException>(() => default(CanvasEffectGraph).RegisterOutputNode(new CanvasEffectNode<ColorSourceEffect>(), null!));
-            _ = Assert.ThrowsException<ArgumentNullException>(() => default(CanvasEffectGraph).RegisterOutputNode(null!, (ColorSourceEffect)null!));
+            _ = Assert.ThrowsExactly<ArgumentNullException>(() => default(CanvasEffectGraph).RegisterNode(null!));
+            _ = Assert.ThrowsExactly<ArgumentNullException>(() => default(CanvasEffectGraph).RegisterNode(null!, new ColorSourceEffect()));
+            _ = Assert.ThrowsExactly<ArgumentNullException>(() => default(CanvasEffectGraph).RegisterNode(new CanvasEffectNode<ColorSourceEffect>(), null!));
+            _ = Assert.ThrowsExactly<ArgumentNullException>(() => default(CanvasEffectGraph).RegisterNode(null!, (ColorSourceEffect?)null!));
+            _ = Assert.ThrowsExactly<ArgumentNullException>(() => default(CanvasEffectGraph).RegisterOutputNode(null!));
+            _ = Assert.ThrowsExactly<ArgumentNullException>(() => default(CanvasEffectGraph).RegisterOutputNode(null!, new ColorSourceEffect()));
+            _ = Assert.ThrowsExactly<ArgumentNullException>(() => default(CanvasEffectGraph).RegisterOutputNode(new CanvasEffectNode<ColorSourceEffect>(), null!));
+            _ = Assert.ThrowsExactly<ArgumentNullException>(() => default(CanvasEffectGraph).RegisterOutputNode(null!, (ColorSourceEffect)null!));
 
             void* ptr = &effectGraph;
 
-            _ = Assert.ThrowsException<ArgumentNullException>(() => (*(CanvasEffectGraph*)ptr).RegisterNode(null!));
-            _ = Assert.ThrowsException<ArgumentNullException>(() => (*(CanvasEffectGraph*)ptr).RegisterNode(null!, new ColorSourceEffect()));
-            _ = Assert.ThrowsException<ArgumentNullException>(() => (*(CanvasEffectGraph*)ptr).RegisterNode(new CanvasEffectNode<ColorSourceEffect>(), null!));
-            _ = Assert.ThrowsException<ArgumentNullException>(() => (*(CanvasEffectGraph*)ptr).RegisterNode(null!, (ColorSourceEffect?)null!));
-            _ = Assert.ThrowsException<ArgumentNullException>(() => (*(CanvasEffectGraph*)ptr).RegisterOutputNode(null!));
-            _ = Assert.ThrowsException<ArgumentNullException>(() => (*(CanvasEffectGraph*)ptr).RegisterOutputNode(null!, new ColorSourceEffect()));
-            _ = Assert.ThrowsException<ArgumentNullException>(() => (*(CanvasEffectGraph*)ptr).RegisterOutputNode(new CanvasEffectNode<ColorSourceEffect>(), null!));
-            _ = Assert.ThrowsException<ArgumentNullException>(() => (*(CanvasEffectGraph*)ptr).RegisterOutputNode(null!, (ColorSourceEffect)null!));
+            _ = Assert.ThrowsExactly<ArgumentNullException>(() => (*(CanvasEffectGraph*)ptr).RegisterNode(null!));
+            _ = Assert.ThrowsExactly<ArgumentNullException>(() => (*(CanvasEffectGraph*)ptr).RegisterNode(null!, new ColorSourceEffect()));
+            _ = Assert.ThrowsExactly<ArgumentNullException>(() => (*(CanvasEffectGraph*)ptr).RegisterNode(new CanvasEffectNode<ColorSourceEffect>(), null!));
+            _ = Assert.ThrowsExactly<ArgumentNullException>(() => (*(CanvasEffectGraph*)ptr).RegisterNode(null!, (ColorSourceEffect?)null!));
+            _ = Assert.ThrowsExactly<ArgumentNullException>(() => (*(CanvasEffectGraph*)ptr).RegisterOutputNode(null!));
+            _ = Assert.ThrowsExactly<ArgumentNullException>(() => (*(CanvasEffectGraph*)ptr).RegisterOutputNode(null!, new ColorSourceEffect()));
+            _ = Assert.ThrowsExactly<ArgumentNullException>(() => (*(CanvasEffectGraph*)ptr).RegisterOutputNode(new CanvasEffectNode<ColorSourceEffect>(), null!));
+            _ = Assert.ThrowsExactly<ArgumentNullException>(() => (*(CanvasEffectGraph*)ptr).RegisterOutputNode(null!, (ColorSourceEffect)null!));
 
             effectGraph.RegisterOutputNode(new CanvasEffectNode<ColorSourceEffect>(), new ColorSourceEffect());
         }
@@ -553,10 +547,10 @@ public partial class CanvasEffectTests
         {
             void* ptr = &effectGraph;
 
-            _ = Assert.ThrowsException<ArgumentNullException>(() => (*(CanvasEffectGraph*)ptr).GetNode((CanvasEffectNode<ColorSourceEffect>)null!));
-            _ = Assert.ThrowsException<ArgumentException>(() => (*(CanvasEffectGraph*)ptr).GetNode(new CanvasEffectNode<ColorSourceEffect>()));
-            _ = Assert.ThrowsException<InvalidOperationException>(() => (*(CanvasEffectGraph*)ptr).RegisterNode(new CanvasEffectNode<ColorSourceEffect>(), new ColorSourceEffect()));
-            _ = Assert.ThrowsException<InvalidOperationException>(() => (*(CanvasEffectGraph*)ptr).RegisterOutputNode(new CanvasEffectNode<ColorSourceEffect>(), new ColorSourceEffect()));
+            _ = Assert.ThrowsExactly<ArgumentNullException>(() => (*(CanvasEffectGraph*)ptr).GetNode((CanvasEffectNode<ColorSourceEffect>)null!));
+            _ = Assert.ThrowsExactly<ArgumentException>(() => (*(CanvasEffectGraph*)ptr).GetNode(new CanvasEffectNode<ColorSourceEffect>()));
+            _ = Assert.ThrowsExactly<InvalidOperationException>(() => (*(CanvasEffectGraph*)ptr).RegisterNode(new CanvasEffectNode<ColorSourceEffect>(), new ColorSourceEffect()));
+            _ = Assert.ThrowsExactly<InvalidOperationException>(() => (*(CanvasEffectGraph*)ptr).RegisterOutputNode(new CanvasEffectNode<ColorSourceEffect>(), new ColorSourceEffect()));
 
             Assert.AreSame(effectGraph.GetNode(EffectNode1), this.effect1);
             Assert.AreSame(effectGraph.GetNode(EffectNode2), this.effect2);
@@ -582,17 +576,17 @@ public partial class CanvasEffectTests
     {
         protected override void BuildEffectGraph(CanvasEffectGraph effectGraph)
         {
-            _ = Assert.ThrowsException<InvalidOperationException>(() => default(CanvasEffectGraph).RegisterNode(new ColorSourceEffect()));
-            _ = Assert.ThrowsException<InvalidOperationException>(() => default(CanvasEffectGraph).RegisterNode(new CanvasEffectNode<ColorSourceEffect>(), new ColorSourceEffect()));
-            _ = Assert.ThrowsException<InvalidOperationException>(() => default(CanvasEffectGraph).RegisterOutputNode(new ColorSourceEffect()));
-            _ = Assert.ThrowsException<InvalidOperationException>(() => default(CanvasEffectGraph).RegisterOutputNode(new CanvasEffectNode<ColorSourceEffect>(), new ColorSourceEffect()));
+            _ = Assert.ThrowsExactly<InvalidOperationException>(() => default(CanvasEffectGraph).RegisterNode(new ColorSourceEffect()));
+            _ = Assert.ThrowsExactly<InvalidOperationException>(() => default(CanvasEffectGraph).RegisterNode(new CanvasEffectNode<ColorSourceEffect>(), new ColorSourceEffect()));
+            _ = Assert.ThrowsExactly<InvalidOperationException>(() => default(CanvasEffectGraph).RegisterOutputNode(new ColorSourceEffect()));
+            _ = Assert.ThrowsExactly<InvalidOperationException>(() => default(CanvasEffectGraph).RegisterOutputNode(new CanvasEffectNode<ColorSourceEffect>(), new ColorSourceEffect()));
 
             effectGraph.RegisterOutputNode(new CanvasEffectNode<ColorSourceEffect>(), new ColorSourceEffect());
         }
 
         protected override void ConfigureEffectGraph(CanvasEffectGraph effectGraph)
         {
-            _ = Assert.ThrowsException<InvalidOperationException>(() => default(CanvasEffectGraph).GetNode(new CanvasEffectNode<ColorSourceEffect>()));
+            _ = Assert.ThrowsExactly<InvalidOperationException>(() => default(CanvasEffectGraph).GetNode(new CanvasEffectNode<ColorSourceEffect>()));
         }
     }
 

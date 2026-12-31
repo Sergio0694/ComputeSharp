@@ -49,24 +49,30 @@ public partial class TransferTexture2DTests
     [Data(128, -1)]
     [Data(0, -4314)]
     [Data(-14, -53)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void Allocate_Uninitialized_Fail(Device device, Type textureType, int width, int height)
     {
-        using TransferTexture2D<float> texture = device.Get().AllocateTransferTexture2D<float>(textureType, width, height);
+        GraphicsDevice graphicsDevice = device.Get();
+
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            using TransferTexture2D<float> texture = graphicsDevice.AllocateTransferTexture2D<float>(textureType, width, height);
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
     [Resource(typeof(UploadTexture2D<>))]
     [Resource(typeof(ReadBackTexture2D<>))]
-    [ExpectedException(typeof(ObjectDisposedException))]
     public void UsageAfterDispose(Device device, Type textureType)
     {
         using TransferTexture2D<float> texture = device.Get().AllocateTransferTexture2D<float>(textureType, 32, 32);
 
         texture.Dispose();
 
-        _ = texture.View;
+        _ = Assert.ThrowsExactly<ObjectDisposedException>(() =>
+        {
+            _ = texture.View;
+        });
     }
 
     [CombinatorialTestMethod]
