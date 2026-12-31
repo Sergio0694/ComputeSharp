@@ -32,13 +32,13 @@ jobs:
     runs-on: windows-2025
     steps:
     - name: Git checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
     - name: Add msbuild to PATH
-      uses: microsoft/setup-msbuild@v2
+      uses: microsoft/setup-msbuild@v3
     - name: Build
       run: msbuild /restore -t:build /p:Configuration=${{matrix.configuration}} /p:Platform=${{matrix.platform}} /bl
     - name: Upload MSBuild binary log
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: msbuild_log_${{matrix.configuration}}_${{matrix.platform}}
         path: msbuild.binlog
@@ -50,9 +50,9 @@ jobs:
     runs-on: windows-2025
     steps:
     - name: Git checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
     - name: Add msbuild to PATH
-      uses: microsoft/setup-msbuild@v2
+      uses: microsoft/setup-msbuild@v3
     - name: Build ComputeSharp.Core package
       run: dotnet pack src\ComputeSharp.Core\ComputeSharp.Core.csproj -c Release
     - name: Build ComputeSharp package
@@ -76,7 +76,7 @@ jobs:
     
       # Upload the packages to the pipeline artifacts
     - name: Upload package artifacts
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: nuget_packages
         path: artifacts\*.nupkg
@@ -103,7 +103,7 @@ jobs:
       CI_RUNNER_DOTNET_TEST_PLATFORM: ${{matrix.platform}}
     steps:
     - name: Git checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
       # DirectX 12 unit tests
     - if: matrix.suite != 'win2d'
@@ -174,7 +174,7 @@ jobs:
       COMPUTESHARP_TESTS_PUBLISH_AOT: true
     steps:
     - name: Git checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
       # DirectX 12 unit tests
     - name: Publish ComputeSharp.Tests with NativeAOT
@@ -231,7 +231,7 @@ jobs:
     runs-on: ${{matrix.platform == 'arm64' && 'windows-11-arm' || 'windows-2025'}}
     steps:
     - name: Git checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
     - name: Build and run ComputeSharp.Sample
       run: >
         dotnet build samples\ComputeSharp.Sample\ComputeSharp.Sample.csproj -c Release -r win-${{matrix.platform}} --no-self-contained -p:Platform=${{matrix.platform}} -v n;
@@ -256,9 +256,9 @@ jobs:
       CI_RUNNER_SAMPLES_INTEGRATION_TESTS: true
     steps:
     - name: Git checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
     - name: Add msbuild to PATH
-      uses: microsoft/setup-msbuild@v2
+      uses: microsoft/setup-msbuild@v3
       with:
         msbuild-architecture: ${{matrix.platform == 'arm64' && 'arm64' || 'x86'}}
       
@@ -287,7 +287,7 @@ jobs:
       # Upload the binary (to track binary size trends)
     - if: matrix.platform == 'x64'
       name: Upload NativeAOT CLI sample (speed)
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: computesharp.cli.opt-speed.exe
         path: samples\ComputeSharp.SwapChain.Cli\bin\Release\net10.0\win-x64\publish\computesharp.cli.exe
@@ -318,7 +318,7 @@ jobs:
       # Upload the binary again (with a different name)
     - if: matrix.platform == 'x64'
       name: Upload NativeAOT CLI sample (size)
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: computesharp.cli.opt-size.exe
         path: samples\ComputeSharp.SwapChain.Cli\bin\Release\net10.0\win-x64\publish\computesharp.cli.exe
@@ -411,11 +411,11 @@ jobs:
     runs-on: ${{matrix.platform == 'arm64' && 'windows-11-arm' || 'windows-2025'}}
     steps:
     - name: Git checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
     - name: Create local NuGet feed
       run: mkdir artifacts
     - name: Download package artifacts
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v8
       with:
         name: nuget_packages
         path: artifacts
@@ -458,7 +458,7 @@ jobs:
     permissions:
       packages: write
     steps:
-    - uses: actions/download-artifact@v4
+    - uses: actions/download-artifact@v8
       with:
         name: nuget_packages
         path: artifacts
@@ -473,11 +473,11 @@ jobs:
     if: ${{github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository}}
     permissions: {}
     steps:
-    - uses: actions/download-artifact@v4
+    - uses: actions/download-artifact@v8
       with:
         name: nuget_packages
         path: artifacts
-    - uses: actions/setup-dotnet@v4
+    - uses: actions/setup-dotnet@v6
       with:
         source-url: "https://sergio0694.pkgs.visualstudio.com/ComputeSharp/_packaging/ComputeSharp/nuget/v3/index.json"
       env:
