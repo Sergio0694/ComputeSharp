@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using CommunityToolkit.HighPerformance;
 using ComputeSharp.Tests.Attributes;
@@ -892,8 +891,8 @@ public partial class ComputeContextTests
     {
         _ = device.Get();
 
-        string imagingPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
+        string imagingPath = Path.Combine(AppContext.BaseDirectory, "Imaging");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
 
         Image sampled = Image.LoadAsRgba32(Path.Combine(assetsPath, "CityAfter1024x1024Sampling.png"));
 
@@ -920,8 +919,8 @@ public partial class ComputeContextTests
     {
         _ = device.Get();
 
-        string imagingPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
+        string imagingPath = Path.Combine(AppContext.BaseDirectory, "Imaging");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
 
         Image sampled = Image.LoadAsRgba32(Path.Combine(assetsPath, "CityAfter1024x1024Sampling.png"));
 
@@ -946,8 +945,8 @@ public partial class ComputeContextTests
     {
         _ = device.Get();
 
-        string imagingPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
+        string imagingPath = Path.Combine(AppContext.BaseDirectory, "Imaging");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
 
         Image sampled1 = Image.LoadAsRgba32(Path.Combine(assetsPath, "CityAfter1024x1024Sampling.png"));
         Image sampled2 = Image.LoadAsRgba32(Path.Combine(assetsPath, "CityAfter1024x1024SamplingInverted.png"));
@@ -992,7 +991,7 @@ public partial class ComputeContextTests
     {
         _ = device.Get();
 
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
         string originalPath = Path.Combine(assetsPath, "CityWith1920x1280Resizing.png");
         string sampledPath = Path.Combine(assetsPath, "CityAfter1024x1024SamplingFrom1920x1080.png");
 
@@ -1042,7 +1041,7 @@ public partial class ComputeContextTests
     {
         _ = device.Get();
 
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
         string originalPath = Path.Combine(assetsPath, "CityWith1920x1280Resizing.png");
         string sampledPath = Path.Combine(assetsPath, "CityAfter1024x1024SamplingFrom1920x1080.png");
 
@@ -1084,8 +1083,8 @@ public partial class ComputeContextTests
     {
         _ = device.Get();
 
-        string imagingPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
+        string imagingPath = Path.Combine(AppContext.BaseDirectory, "Imaging");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
 
         Image sampled = Image.LoadAsRgba32(Path.Combine(assetsPath, "CityAfter1024x1024SamplingAndDashing.png"));
 
@@ -1119,7 +1118,7 @@ public partial class ComputeContextTests
     {
         _ = device.Get();
 
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
         string originalPath = Path.Combine(assetsPath, "CityWith1920x1280Resizing.png");
         string sampledPath = Path.Combine(assetsPath, "CityAfter1024x1024SamplingFrom1920x1080AndDashing.png");
 

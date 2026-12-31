@@ -1,5 +1,5 @@
+using System;
 using System.IO;
-using System.Reflection;
 using ComputeSharp.BokehBlur.Processors;
 using ComputeSharp.Tests.Attributes;
 using ComputeSharp.Tests.Extensions;
@@ -19,7 +19,7 @@ public class ImageProcessingTests
         // unit test if the target device is not available, as we skip the preprocessing.
         _ = device.Get();
 
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets", "CityWith1920x1280Resizing.png");
+        string path = Path.Combine(AppContext.BaseDirectory, "Assets", "CityWith1920x1280Resizing.png");
 
         Image expected = BlurHelper.BokehBlur(Image.LoadAsRgba32(path), 40, 2);
 
@@ -36,7 +36,7 @@ public class ImageProcessingTests
     {
         _ = device.Get();
 
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets", "CityWith1920x1280Resizing.png");
+        string path = Path.Combine(AppContext.BaseDirectory, "Assets", "CityWith1920x1280Resizing.png");
 
         Image expected = BlurHelper.GaussianBlur(Image.LoadAsRgba32(path), 90);
 

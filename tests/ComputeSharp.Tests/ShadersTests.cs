@@ -124,7 +124,7 @@ public class ShadersTests
     [Data(typeof(SwapChain.Shaders.Compute.ContouredLayers))]
     public void ContouredLayers(Device device, Type shaderType)
     {
-        string filename = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Shaders", "Textures", "RustyMetal.png");
+        string filename = Path.Combine(AppContext.BaseDirectory, "Shaders", "Textures", "RustyMetal.png");
 
         using ReadOnlyTexture2D<Rgba32, float4> background = device.Get().LoadReadOnlyTexture2D<Rgba32, float4>(filename);
 
@@ -218,7 +218,7 @@ public class ShadersTests
     {
         _ = device.Get();
 
-        string expectedPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets", $"{shaderType.Name}.png");
+        string expectedPath = Path.Combine(AppContext.BaseDirectory, "Assets", $"{shaderType.Name}.png");
 
         Image expected = Image.LoadAsRgba32(expectedPath);
 
@@ -253,7 +253,7 @@ public class ShadersTests
     /// <param name="delta">The comparison delta.</param>
     private static void SaveAndCompareTexture(ReadWriteTexture2D<Rgba32, float4> texture, Image expected, string shaderName, float delta)
     {
-        string actualPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Shaders", $"{shaderName}.png");
+        string actualPath = Path.Combine(AppContext.BaseDirectory, "Shaders", $"{shaderName}.png");
 
         _ = Directory.CreateDirectory(Path.GetDirectoryName(actualPath)!);
 

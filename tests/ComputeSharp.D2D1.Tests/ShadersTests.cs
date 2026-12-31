@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Reflection;
 using ComputeSharp.D2D1.Descriptors;
 using ComputeSharp.D2D1.Interop;
 using ComputeSharp.D2D1.Tests.Helpers;
@@ -78,7 +77,7 @@ public class ShadersTests
     [Ignore]
     public void ContouredLayers()
     {
-        string assemblyPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
+        string assemblyPath = AppContext.BaseDirectory;
         string expectedPath = Path.Combine(assemblyPath, "Assets", "Textures", "RustyMetal.png");
 
         Image texture = Image.LoadAsRgba32(expectedPath);

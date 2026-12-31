@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Reflection;
 using ComputeSharp.Resources;
 using ComputeSharp.Tests.Attributes;
 using ComputeSharp.Tests.Extensions;
@@ -54,8 +53,8 @@ partial class Texture2DTests
     {
         _ = device.Get();
 
-        string imagingPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
+        string imagingPath = Path.Combine(AppContext.BaseDirectory, "Imaging");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
 
         Image sampled = Image.LoadAsRgba32(Path.Combine(assetsPath, "CityAfter1024x1024Sampling.png"));
 
@@ -89,8 +88,8 @@ partial class Texture2DTests
     {
         _ = device.Get();
 
-        string imagingPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
+        string imagingPath = Path.Combine(AppContext.BaseDirectory, "Imaging");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
 
         Image sampled = Image.LoadAsRgba32(Path.Combine(assetsPath, "CityAfter1024x1024Sampling.png"));
 

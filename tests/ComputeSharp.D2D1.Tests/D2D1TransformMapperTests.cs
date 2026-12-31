@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using ComputeSharp.D2D1.Interop;
@@ -221,7 +220,7 @@ public partial class D2D1TransformMapperTests
 
         D2D1PixelShaderEffect.SetTransformMapperForD2D1Effect(d2D1Effect.Get(), transformMapper);
 
-        string assemblyPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
+        string assemblyPath = AppContext.BaseDirectory;
         string sourcePath = Path.Combine(assemblyPath, "Assets", "Landscape.png");
         string expectedPath = Path.Combine(assemblyPath, "Assets", "RadialFadeOut.png");
 
