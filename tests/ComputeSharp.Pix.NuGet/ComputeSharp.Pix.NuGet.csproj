@@ -4,6 +4,9 @@
     <TargetFramework>net10.0</TargetFramework>
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <PublishAot Condition="'$(COMPUTESHARP_NUGET_TESTS_PUBLISH_AOT)' == 'true'">true</PublishAot>
+
+    <!-- The PIX APIs are conditional, so this is needed to actually load the native library -->
+    <DefineConstants>$(DefineConstants);USE_PIX</DefineConstants>
     <RestoreSources>
       https://api.nuget.org/v3/index.json;
       ..\..\artifacts;

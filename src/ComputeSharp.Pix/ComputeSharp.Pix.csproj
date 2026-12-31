@@ -12,7 +12,10 @@
 
   <Choose>
 
-    <!-- When building locally for x64/ARM64, only support the non-UAP libraries -->
+    <!--
+      When building locally for x64/ARM64 (using the project through a project reference),
+      just copy the right native library to the output directory, with no subfolders.
+    -->
     <When Condition="'$(Platform)' == 'x64'">
       <ItemGroup>
         <None Include="..\..\libs\x64\WinPixEventRuntime.dll"
@@ -32,44 +35,22 @@
 
     <!--
       When no RID is specified, it means the NuGet package is being packed. In this case,
-      copy all libraries, and then rely on the custom .targets file to unpack them correctly.
+      copy all native libraries to the right runtimes/<RID>/native directory, which will
+      automatically be used by NuGet to deploy the right libs to consumers.
     -->
     <Otherwise>
-      <PropertyGroup>
-        <WinPixEventRuntimeVersion>winpixeventruntime.1.0.231030001</WinPixEventRuntimeVersion>
-
-        <!--
-          This ignores the following warning:
-          "NU5100: the assembly 'winpixeventruntime.1.0.231030001\x64\WinPixEventRuntime.dll' is not inside the 'lib' folder and hence it won't
-          be added as a reference when the package is installed into a project. Move it into the 'lib' folder if it needs to be referenced."
-          This is by design: we're copying the PIX assemblies into a separate folder and then unpacking them from the bundled .targets file.
-        -->
-        <NoWarn>$(NoWarn);NU5100</NoWarn>
-      </PropertyGroup>
       <ItemGroup>
         <None Include="..\..\libs\x64\WinPixEventRuntime.dll"
-              Link="$(WinPixEventRuntimeVersion)\x64\WinPixEventRuntime.dll"
+              Link="runtimes\win-x64\native\WinPixEventRuntime.dll"
               CopyToOutputDirectory="PreserveNewest"
               Pack="true"
-              PackagePath="$(WinPixEventRuntimeVersion)\x64"
-              Visible="False" />
-        <None Include="..\..\libs\x64\WinPixEventRuntime_UAP.dll"
-              Link="$(WinPixEventRuntimeVersion)\x64\WinPixEventRuntime_UAP.dll"
-              CopyToOutputDirectory="PreserveNewest"
-              Pack="true"
-              PackagePath="$(WinPixEventRuntimeVersion)\x64"
+              PackagePath="\runtimes\win-x64\native"
               Visible="False" />
         <None Include="..\..\libs\arm64\WinPixEventRuntime.dll"
-              Link="$(WinPixEventRuntimeVersion)\arm64\WinPixEventRuntime.dll"
+              Link="runtimes\win-arm64\native\WinPixEventRuntime.dll"
               CopyToOutputDirectory="PreserveNewest"
               Pack="true"
-              PackagePath="$(WinPixEventRuntimeVersion)\arm64"
-              Visible="False" />
-        <None Include="..\..\libs\arm64\WinPixEventRuntime_UAP.dll"
-              Link="$(WinPixEventRuntimeVersion)\arm64\WinPixEventRuntime_UAP.dll"
-              CopyToOutputDirectory="PreserveNewest"
-              Pack="true"
-              PackagePath="$(WinPixEventRuntimeVersion)\arm64"
+              PackagePath="\runtimes\win-arm64\native"
               Visible="False" />
       </ItemGroup>
     </Otherwise>

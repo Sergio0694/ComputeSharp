@@ -13,13 +13,11 @@
     <File Path="libs/arm64/dxcompiler.dll" />
     <File Path="libs/arm64/dxil.dll" />
     <File Path="libs/arm64/WinPixEventRuntime.dll" />
-    <File Path="libs/arm64/WinPixEventRuntime_UAP.dll" />
   </Folder>
   <Folder Name="/Libraries/x64/">
     <File Path="libs/x64/dxcompiler.dll" />
     <File Path="libs/x64/dxil.dll" />
     <File Path="libs/x64/WinPixEventRuntime.dll" />
-    <File Path="libs/x64/WinPixEventRuntime_UAP.dll" />
   </Folder>
   <Folder Name="/Samples/">
     <Project Path="samples/ComputeSharp.Benchmark/ComputeSharp.Benchmark.csproj" />
