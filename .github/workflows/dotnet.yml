@@ -172,6 +172,77 @@ jobs:
     - name: Run ComputeSharp.D2D1.WinUI.Tests.SourceGenerators
       run: dotnet test --project tests\ComputeSharp.D2D1.WinUI.Tests.SourceGenerators\ComputeSharp.D2D1.WinUI.Tests.SourceGenerators.csproj -c Release -p:Platform=x64 -v n --output Detailed
 
+  # Run all unit tests with NativeAOT as well. The arm64 tests are only published, to validate that they build correctly.
+  # Source generator tests are not included, as they test compiler components that never run with NativeAOT.
+  run-tests-aot:
+    needs: [build-solution]
+    strategy:
+      matrix:
+        platform: [x64, arm64]
+    runs-on: windows-2025
+    env:
+      CI_RUNNER_DOTNET_TEST_PLATFORM: ${{matrix.platform}}
+      COMPUTESHARP_TESTS_PUBLISH_AOT: true
+    steps:
+    - name: Git checkout
+      uses: actions/checkout@v4
+
+      # DirectX 12 unit tests
+    - name: Publish ComputeSharp.Tests with NativeAOT
+      run: dotnet publish tests\ComputeSharp.Tests\ComputeSharp.Tests.csproj -c Release -r win-${{matrix.platform}} -o artifacts\aot\ComputeSharp.Tests -v n
+    - if: matrix.platform == 'x64'
+      name: Run ComputeSharp.Tests
+      run: artifacts\aot\ComputeSharp.Tests\ComputeSharp.Tests.exe --output Detailed
+    - name: Publish ComputeSharp.Tests.DisableDynamicCompilation with NativeAOT
+      run: dotnet publish tests\ComputeSharp.Tests.DisableDynamicCompilation\ComputeSharp.Tests.DisableDynamicCompilation.csproj -c Release -r win-${{matrix.platform}} -o artifacts\aot\ComputeSharp.Tests.DisableDynamicCompilation -v n
+    - if: matrix.platform == 'x64'
+      name: Run ComputeSharp.Tests.DisableDynamicCompilation
+      run: artifacts\aot\ComputeSharp.Tests.DisableDynamicCompilation\ComputeSharp.Tests.DisableDynamicCompilation.exe --output Detailed
+    - name: Publish ComputeSharp.Tests.GlobalStatements with NativeAOT
+      run: dotnet publish tests\ComputeSharp.Tests.GlobalStatements\ComputeSharp.Tests.GlobalStatements.csproj -c Release -r win-${{matrix.platform}} -o artifacts\aot\ComputeSharp.Tests.GlobalStatements -v n
+    - if: matrix.platform == 'x64'
+      name: Run ComputeSharp.Tests.GlobalStatements
+      run: artifacts\aot\ComputeSharp.Tests.GlobalStatements\ComputeSharp.Tests.GlobalStatements.exe
+    - name: Publish ComputeSharp.Tests.Internals with NativeAOT
+      run: dotnet publish tests\ComputeSharp.Tests.Internals\ComputeSharp.Tests.Internals.csproj -c Release -r win-${{matrix.platform}} -o artifacts\aot\ComputeSharp.Tests.Internals -v n
+    - if: matrix.platform == 'x64'
+      name: Run ComputeSharp.Tests.Internals
+      run: artifacts\aot\ComputeSharp.Tests.Internals\ComputeSharp.Tests.Internals.exe --output Detailed
+
+      # DirectX 12 device lost unit tests (run one class at a time, same as above)
+    - name: Publish ComputeSharp.Tests.DeviceLost with NativeAOT
+      run: dotnet publish tests\ComputeSharp.Tests.DeviceLost\ComputeSharp.Tests.DeviceLost.csproj -c Release -r win-${{matrix.platform}} -o artifacts\aot\ComputeSharp.Tests.DeviceLost -v n
+    - if: matrix.platform == 'x64'
+      name: Run ComputeSharp.Tests.DeviceLost "DeviceDisposal"
+      run: artifacts\aot\ComputeSharp.Tests.DeviceLost\ComputeSharp.Tests.DeviceLost.exe --filter "ClassName=ComputeSharp.Tests.DeviceLost.DeviceDisposalTests" --output Detailed
+    - if: matrix.platform == 'x64'
+      name: Run ComputeSharp.Tests.DeviceLost "DeviceLost"
+      run: artifacts\aot\ComputeSharp.Tests.DeviceLost\ComputeSharp.Tests.DeviceLost.exe --filter "ClassName=ComputeSharp.Tests.DeviceLost.DeviceLostTests" --output Detailed
+    - if: matrix.platform == 'x64'
+      name: Run ComputeSharp.Tests.DeviceLost "GetDefaultDevice"
+      run: artifacts\aot\ComputeSharp.Tests.DeviceLost\ComputeSharp.Tests.DeviceLost.exe --filter "ClassName=ComputeSharp.Tests.DeviceLost.GetDefaultDeviceTests" --output Detailed
+
+      # D2D1 unit tests
+    - name: Publish ComputeSharp.D2D1.Tests with NativeAOT
+      run: dotnet publish tests\ComputeSharp.D2D1.Tests\ComputeSharp.D2D1.Tests.csproj -c Release -r win-${{matrix.platform}} -o artifacts\aot\ComputeSharp.D2D1.Tests -v n
+    - if: matrix.platform == 'x64'
+      name: Run ComputeSharp.D2D1.Tests
+      run: artifacts\aot\ComputeSharp.D2D1.Tests\ComputeSharp.D2D1.Tests.exe --output Detailed
+    - name: Publish ComputeSharp.D2D1.Tests.AssemblyLevelAttributes with NativeAOT
+      run: dotnet publish tests\ComputeSharp.D2D1.Tests.AssemblyLevelAttributes\ComputeSharp.D2D1.Tests.AssemblyLevelAttributes.csproj -c Release -r win-${{matrix.platform}} -o artifacts\aot\ComputeSharp.D2D1.Tests.AssemblyLevelAttributes -v n
+    - if: matrix.platform == 'x64'
+      name: Run ComputeSharp.D2D1.Tests.AssemblyLevelAttributes
+      run: artifacts\aot\ComputeSharp.D2D1.Tests.AssemblyLevelAttributes\ComputeSharp.D2D1.Tests.AssemblyLevelAttributes.exe --output Detailed
+
+      # D2D1 WinAppSDK unit tests. The test app has to run from its own directory, and as it's a GUI
+      # application, its output also has to be piped, so that PowerShell waits for it to complete.
+    - name: Publish ComputeSharp.D2D1.WinUI.Tests with NativeAOT
+      run: dotnet publish tests\ComputeSharp.D2D1.WinUI.Tests\ComputeSharp.D2D1.WinUI.Tests.csproj -c Release -r win-${{matrix.platform}} -o artifacts\aot\ComputeSharp.D2D1.WinUI.Tests -v n
+    - if: matrix.platform == 'x64'
+      name: Run ComputeSharp.D2D1.WinUI.Tests
+      working-directory: artifacts\aot\ComputeSharp.D2D1.WinUI.Tests
+      run: .\ComputeSharp.D2D1.WinUI.Tests.exe --output Detailed | Out-Host
+
   # Run all the local samples to ensure they build and run with no errors
   run-samples:
     needs: [build-solution]
@@ -398,7 +469,7 @@ jobs:
 
   # Publish the packages to GitHub packages
   publish-nightlies-github:
-    needs: [run-tests, run-tests-d3d12ma, run-tests-win2d, run-samples, run-samples-aot, verify-packages]
+    needs: [run-tests, run-tests-d3d12ma, run-tests-win2d, run-tests-aot, run-samples, run-samples-aot, verify-packages]
     runs-on: windows-2025
     if: ${{github.event_name == 'push'}}
     permissions:
@@ -414,7 +485,7 @@ jobs:
   # successful, so as to not block PRs and hinder development just because eg. the Azure storage
   # has exceeded the limit. These packages are rarely needed anyway, so that's fine.
   publish-nightlies-azure-devops:
-    needs: [run-tests, run-tests-d3d12ma, run-tests-win2d, run-samples, run-samples-aot, verify-packages]
+    needs: [run-tests, run-tests-d3d12ma, run-tests-win2d, run-tests-aot, run-samples, run-samples-aot, verify-packages]
     runs-on: windows-2025
     if: ${{github.event_name == 'push'}}
     permissions: {}
