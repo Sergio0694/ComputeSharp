@@ -88,89 +88,84 @@ jobs:
         path: artifacts\*.nupkg
         if-no-files-found: error
 
-  # Run all unit tests referencing the ComputeSharp projects directly
+  # Run all unit tests referencing the ComputeSharp projects directly. This and all the other jobs running tests
+  # or samples use both x64 and arm64 runners (the latter are free for public repositories, like this one).
+  # The tests are split into the following suites, each running in its own job:
+  #   - default: the DirectX 12 and D2D1 tests
+  #   - d3d12ma: the DirectX 12 tests using D3D12MA (main ComputeSharp tests, as well as the device lost ones)
+  #   - win2d: the Win2D tests (separately, as they need a WinUI test app)
   run-tests:
     needs: [build-solution]
-    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [default, d3d12ma, win2d]
+        platform: [x64, arm64]
+    runs-on: ${{matrix.platform == 'arm64' && 'windows-11-arm' || 'windows-2025'}}
 
     # Set the environment variable which is then looked up in ComputeSharp.Dxc.
     # This is a workaround for https://github.com/actions/runner-images/issues/6531.
     env:
-      CI_RUNNER_DOTNET_TEST_PLATFORM: x64
+      CI_RUNNER_DOTNET_TEST_PLATFORM: ${{matrix.platform}}
     steps:
     - name: Git checkout
       uses: actions/checkout@v4
 
       # DirectX 12 unit tests
-    - name: Run ComputeSharp.Tests
-      run: dotnet test --project tests\ComputeSharp.Tests\ComputeSharp.Tests.csproj -c Release -p:Platform=x64 -v n --output Detailed
-    - name: Run ComputeSharp.Tests.DisableDynamicCompilation
-      run: dotnet test --project tests\ComputeSharp.Tests.DisableDynamicCompilation\ComputeSharp.Tests.DisableDynamicCompilation.csproj -c Release -p:Platform=x64 -v n --output Detailed
-    - name: Run ComputeSharp.Tests.GlobalStatements
-      run: dotnet run --project tests\ComputeSharp.Tests.GlobalStatements\ComputeSharp.Tests.GlobalStatements.csproj -c Release /p:Platform=x64 -v n
-    - name: Run ComputeSharp.Tests.Internals
-      run: dotnet test --project tests\ComputeSharp.Tests.Internals\ComputeSharp.Tests.Internals.csproj -c Release -p:Platform=x64 -v n --output Detailed
+    - if: matrix.suite != 'win2d'
+      name: Run ComputeSharp.Tests
+      run: dotnet test --project tests\ComputeSharp.Tests\ComputeSharp.Tests.csproj -c Release -p:Platform=${{matrix.platform}} -p:UseD3D12MemoryAllocator=${{matrix.suite == 'd3d12ma'}} -v n --output Detailed
+    - if: matrix.suite == 'default'
+      name: Run ComputeSharp.Tests.DisableDynamicCompilation
+      run: dotnet test --project tests\ComputeSharp.Tests.DisableDynamicCompilation\ComputeSharp.Tests.DisableDynamicCompilation.csproj -c Release -p:Platform=${{matrix.platform}} -v n --output Detailed
+    - if: matrix.suite == 'default'
+      name: Run ComputeSharp.Tests.GlobalStatements
+      run: dotnet run --project tests\ComputeSharp.Tests.GlobalStatements\ComputeSharp.Tests.GlobalStatements.csproj -c Release /p:Platform=${{matrix.platform}} -v n
+    - if: matrix.suite == 'default'
+      name: Run ComputeSharp.Tests.Internals
+      run: dotnet test --project tests\ComputeSharp.Tests.Internals\ComputeSharp.Tests.Internals.csproj -c Release -p:Platform=${{matrix.platform}} -v n --output Detailed
 
       # Run the source generator tests as well (even though they're not really runtime specific)
-    - name: Run ComputeSharp.Tests.SourceGenerators
+    - if: matrix.suite == 'default'
+      name: Run ComputeSharp.Tests.SourceGenerators
       run: dotnet test --project tests\ComputeSharp.Tests.SourceGenerators\ComputeSharp.Tests.SourceGenerators.csproj -v n --output Detailed
     
       # DirectX 12 device lost unit tests.
       # These tests are run one class at a time to ensure there's no accidental conflicts between any of them. This is because
       # the code paths being tested in this project are heavily dependent on process-wide mutable state (ie. DirectX 12 devices).
       # Note that no tests being found is also an error (by default), so an incorrect filter can't silently skip all tests.
-    - name: Run ComputeSharp.Tests.DeviceLost "DeviceDisposal"
-      run: dotnet test --project tests\ComputeSharp.Tests.DeviceLost\ComputeSharp.Tests.DeviceLost.csproj --filter "ClassName=ComputeSharp.Tests.DeviceLost.DeviceDisposalTests" -c Release -v n --output Detailed
-    - name: Run ComputeSharp.Tests.DeviceLost "DeviceLost"
-      run: dotnet test --project tests\ComputeSharp.Tests.DeviceLost\ComputeSharp.Tests.DeviceLost.csproj --filter "ClassName=ComputeSharp.Tests.DeviceLost.DeviceLostTests" -c Release -v n --output Detailed
-    - name: Run ComputeSharp.Tests.DeviceLost "GetDefaultDevice"
-      run: dotnet test --project tests\ComputeSharp.Tests.DeviceLost\ComputeSharp.Tests.DeviceLost.csproj --filter "ClassName=ComputeSharp.Tests.DeviceLost.GetDefaultDeviceTests" -c Release -v n --output Detailed
+    - if: matrix.suite != 'win2d'
+      name: Run ComputeSharp.Tests.DeviceLost "DeviceDisposal"
+      run: dotnet test --project tests\ComputeSharp.Tests.DeviceLost\ComputeSharp.Tests.DeviceLost.csproj --filter "ClassName=ComputeSharp.Tests.DeviceLost.DeviceDisposalTests" -c Release -p:UseD3D12MemoryAllocator=${{matrix.suite == 'd3d12ma'}} -v n --output Detailed
+    - if: matrix.suite != 'win2d'
+      name: Run ComputeSharp.Tests.DeviceLost "DeviceLost"
+      run: dotnet test --project tests\ComputeSharp.Tests.DeviceLost\ComputeSharp.Tests.DeviceLost.csproj --filter "ClassName=ComputeSharp.Tests.DeviceLost.DeviceLostTests" -c Release -p:UseD3D12MemoryAllocator=${{matrix.suite == 'd3d12ma'}} -v n --output Detailed
+    - if: matrix.suite != 'win2d'
+      name: Run ComputeSharp.Tests.DeviceLost "GetDefaultDevice"
+      run: dotnet test --project tests\ComputeSharp.Tests.DeviceLost\ComputeSharp.Tests.DeviceLost.csproj --filter "ClassName=ComputeSharp.Tests.DeviceLost.GetDefaultDeviceTests" -c Release -p:UseD3D12MemoryAllocator=${{matrix.suite == 'd3d12ma'}} -v n --output Detailed
 
       # D2D1 unit tests
-    - name: Run ComputeSharp.D2D1.Tests
+    - if: matrix.suite == 'default'
+      name: Run ComputeSharp.D2D1.Tests
       run: dotnet test --project tests\ComputeSharp.D2D1.Tests\ComputeSharp.D2D1.Tests.csproj -c Release -v n --output Detailed
-    - name: Run ComputeSharp.D2D1.Tests.AssemblyLevelAttributes
+    - if: matrix.suite == 'default'
+      name: Run ComputeSharp.D2D1.Tests.AssemblyLevelAttributes
       run: dotnet test --project tests\ComputeSharp.D2D1.Tests.AssemblyLevelAttributes\ComputeSharp.D2D1.Tests.AssemblyLevelAttributes.csproj -c Release -v n --output Detailed
 
       # Run the D2D1 source generators tests as well
-    - name: Run ComputeSharp.D2D1.Tests.SourceGenerators
+    - if: matrix.suite == 'default'
+      name: Run ComputeSharp.D2D1.Tests.SourceGenerators
       run: dotnet test --project tests\ComputeSharp.D2D1.Tests.SourceGenerators\ComputeSharp.D2D1.Tests.SourceGenerators.csproj -v n --output Detailed
 
-  # Run all unit tests using D3D12MA
-  run-tests-d3d12ma:
-    needs: [build-solution]
-    runs-on: windows-2025
-    env:
-      CI_RUNNER_DOTNET_TEST_PLATFORM: x64
-    steps:
-    - name: Git checkout
-      uses: actions/checkout@v4
-
-      # D3D12MA tests (main ComputeSharp tests, as well as the device lost ones)
-    - name: Run ComputeSharp.Tests
-      run: dotnet test --project tests\ComputeSharp.Tests\ComputeSharp.Tests.csproj -c Release -p:Platform=x64 -p:UseD3D12MemoryAllocator=true -v n --output Detailed
-    - name: Run ComputeSharp.Tests.DeviceLost "DeviceDisposal"
-      run: dotnet test --project tests\ComputeSharp.Tests.DeviceLost\ComputeSharp.Tests.DeviceLost.csproj --filter "ClassName=ComputeSharp.Tests.DeviceLost.DeviceDisposalTests" -c Release -p:UseD3D12MemoryAllocator=true -v n --output Detailed
-    - name: Run ComputeSharp.Tests.DeviceLost "DeviceLost"
-      run: dotnet test --project tests\ComputeSharp.Tests.DeviceLost\ComputeSharp.Tests.DeviceLost.csproj --filter "ClassName=ComputeSharp.Tests.DeviceLost.DeviceLostTests" -c Release -p:UseD3D12MemoryAllocator=true -v n --output Detailed
-    - name: Run ComputeSharp.Tests.DeviceLost "GetDefaultDevice"
-      run: dotnet test --project tests\ComputeSharp.Tests.DeviceLost\ComputeSharp.Tests.DeviceLost.csproj --filter "ClassName=ComputeSharp.Tests.DeviceLost.GetDefaultDeviceTests" -c Release -p:UseD3D12MemoryAllocator=true -v n --output Detailed
-
-  # Run all Win2D tests (separately, as they need a WinUI test app)
-  run-tests-win2d:
-    needs: [build-solution]
-    runs-on: windows-2025
-    steps:
-    - name: Git checkout
-      uses: actions/checkout@v4
-
       # Run the D2D1 WinAppSDK unit tests
-    - name: Run ComputeSharp.D2D1.WinUI.Tests
-      run: dotnet test --project tests\ComputeSharp.D2D1.WinUI.Tests\ComputeSharp.D2D1.WinUI.Tests.csproj -c Release -p:Platform=x64 -v n --output Detailed
+    - if: matrix.suite == 'win2d'
+      name: Run ComputeSharp.D2D1.WinUI.Tests
+      run: dotnet test --project tests\ComputeSharp.D2D1.WinUI.Tests\ComputeSharp.D2D1.WinUI.Tests.csproj -c Release -p:Platform=${{matrix.platform}} -v n --output Detailed
 
       # Run the D2D1 WinAppSDK source generators tests
-    - name: Run ComputeSharp.D2D1.WinUI.Tests.SourceGenerators
-      run: dotnet test --project tests\ComputeSharp.D2D1.WinUI.Tests.SourceGenerators\ComputeSharp.D2D1.WinUI.Tests.SourceGenerators.csproj -c Release -p:Platform=x64 -v n --output Detailed
+    - if: matrix.suite == 'win2d'
+      name: Run ComputeSharp.D2D1.WinUI.Tests.SourceGenerators
+      run: dotnet test --project tests\ComputeSharp.D2D1.WinUI.Tests.SourceGenerators\ComputeSharp.D2D1.WinUI.Tests.SourceGenerators.csproj -c Release -p:Platform=${{matrix.platform}} -v n --output Detailed
 
   # Run all unit tests with NativeAOT as well. The arm64 tests are only published, to validate that they build correctly.
   # Source generator tests are not included, as they test compiler components that never run with NativeAOT.
@@ -246,22 +241,25 @@ jobs:
   # Run all the local samples to ensure they build and run with no errors
   run-samples:
     needs: [build-solution]
-    runs-on: windows-2025
+    strategy:
+      matrix:
+        platform: [x64, arm64]
+    runs-on: ${{matrix.platform == 'arm64' && 'windows-11-arm' || 'windows-2025'}}
     steps:
     - name: Git checkout
       uses: actions/checkout@v4
     - name: Build and run ComputeSharp.Sample
       run: >
-        dotnet build samples\ComputeSharp.Sample\ComputeSharp.Sample.csproj -c Release -r win-x64 --no-self-contained -p:Platform=x64 -v n;
-        samples\ComputeSharp.Sample\bin\x64\Release\net10.0\win-x64\ComputeSharp.Sample.exe
+        dotnet build samples\ComputeSharp.Sample\ComputeSharp.Sample.csproj -c Release -r win-${{matrix.platform}} --no-self-contained -p:Platform=${{matrix.platform}} -v n;
+        samples\ComputeSharp.Sample\bin\${{matrix.platform}}\Release\net10.0\win-${{matrix.platform}}\ComputeSharp.Sample.exe
     - name: Build and run ComputeSharp.Sample.FSharp
       run: >
-        dotnet build samples\ComputeSharp.Sample.FSharp\ComputeSharp.Sample.FSharp.fsproj -c Release -r win-x64 --no-self-contained -p:Platform=x64 -v n;
-        samples\ComputeSharp.Sample.FSharp\bin\x64\Release\net10.0\win-x64\ComputeSharp.Sample.FSharp.exe
+        dotnet build samples\ComputeSharp.Sample.FSharp\ComputeSharp.Sample.FSharp.fsproj -c Release -r win-${{matrix.platform}} --no-self-contained -p:Platform=${{matrix.platform}} -v n;
+        samples\ComputeSharp.Sample.FSharp\bin\${{matrix.platform}}\Release\net10.0\win-${{matrix.platform}}\ComputeSharp.Sample.FSharp.exe
     - name: Build and run ComputeSharp.ImageProcessing.csproj
       run: >
-        dotnet build samples\ComputeSharp.ImageProcessing\ComputeSharp.ImageProcessing.csproj -c Release -r win-x64 --no-self-contained -p:Platform=x64 -v n;
-        samples\ComputeSharp.ImageProcessing\bin\x64\Release\net10.0\win-x64\ComputeSharp.ImageProcessing.exe
+        dotnet build samples\ComputeSharp.ImageProcessing\ComputeSharp.ImageProcessing.csproj -c Release -r win-${{matrix.platform}} --no-self-contained -p:Platform=${{matrix.platform}} -v n;
+        samples\ComputeSharp.ImageProcessing\bin\${{matrix.platform}}\Release\net10.0\win-${{matrix.platform}}\ComputeSharp.ImageProcessing.exe
 
   # Run the NativeAOT samples as well
   run-samples-aot:
@@ -469,7 +467,7 @@ jobs:
 
   # Publish the packages to GitHub packages
   publish-nightlies-github:
-    needs: [run-tests, run-tests-d3d12ma, run-tests-win2d, run-tests-aot, run-samples, run-samples-aot, verify-packages]
+    needs: [run-tests, run-tests-aot, run-samples, run-samples-aot, verify-packages]
     runs-on: windows-2025
     if: ${{github.event_name == 'push'}}
     permissions:
@@ -485,7 +483,7 @@ jobs:
   # successful, so as to not block PRs and hinder development just because eg. the Azure storage
   # has exceeded the limit. These packages are rarely needed anyway, so that's fine.
   publish-nightlies-azure-devops:
-    needs: [run-tests, run-tests-d3d12ma, run-tests-win2d, run-tests-aot, run-samples, run-samples-aot, verify-packages]
+    needs: [run-tests, run-tests-aot, run-samples, run-samples-aot, verify-packages]
     runs-on: windows-2025
     if: ${{github.event_name == 'push'}}
     permissions: {}
