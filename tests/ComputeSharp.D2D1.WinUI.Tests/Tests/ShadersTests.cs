@@ -7,7 +7,6 @@ using ComputeSharp.D2D1.WinUI.Tests.Helpers;
 using ComputeSharp.SwapChain.Shaders.D2D1;
 using Microsoft.Graphics.Canvas;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Windows.Storage;
 using Windows.UI;
 
 namespace ComputeSharp.D2D1.WinUI.Tests;
@@ -100,11 +99,10 @@ public partial class ShadersTests
             pixelColors = renderTarget.GetPixelColors();
         }
 
-        StorageFile imageFile = await StorageFile.GetFileFromApplicationUriAsync(new Uri($"ms-appx:///Assets/Shaders/{typeof(T).Name}.png"));
+        string imagePath = Path.Combine(AppContext.BaseDirectory, "Assets", "Shaders", $"{typeof(T).Name}.png");
 
         // Retrieve the expected image
-        using Stream stream = await imageFile.OpenStreamForReadAsync();
-        using CanvasBitmap expected = await CanvasBitmap.LoadAsync(canvasDevice, stream.AsRandomAccessStream());
+        using CanvasBitmap expected = await CanvasBitmap.LoadAsync(canvasDevice, imagePath);
         using CanvasBitmap actual = CanvasBitmap.CreateFromColors(canvasDevice, pixelColors, 1280, 720);
 
         TolerantImageComparer.AssertEqual(expected, actual, threshold);

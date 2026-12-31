@@ -10,7 +10,6 @@ using Microsoft.Graphics.Canvas.Effects;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TerraFX.Interop.Windows;
 using Windows.Foundation;
-using Windows.Storage;
 using Windows.UI;
 
 namespace ComputeSharp.D2D1.WinUI.Tests;
@@ -201,10 +200,9 @@ public partial class CanvasEffectTests
                 pixelColors = renderTarget.GetPixelColors();
             }
 
-            StorageFile imageFile = await StorageFile.GetFileFromApplicationUriAsync(new Uri($"ms-appx:///Assets/Shaders/{shaderName}.png"));
+            string imagePath = Path.Combine(AppContext.BaseDirectory, "Assets", "Shaders", $"{shaderName}.png");
 
-            using Stream stream = await imageFile.OpenStreamForReadAsync();
-            using CanvasBitmap expected = await CanvasBitmap.LoadAsync(canvasDevice, stream.AsRandomAccessStream());
+            using CanvasBitmap expected = await CanvasBitmap.LoadAsync(canvasDevice, imagePath);
             using CanvasBitmap actual = CanvasBitmap.CreateFromColors(canvasDevice, pixelColors, 1280, 720);
 
             TolerantImageComparer.AssertEqual(expected, actual, threshold: 0.00001f);

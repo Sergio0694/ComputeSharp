@@ -156,7 +156,7 @@ jobs:
     - name: Run ComputeSharp.Tests.DeviceLost "GetDefaultDevice"
       run: dotnet test --project tests\ComputeSharp.Tests.DeviceLost\ComputeSharp.Tests.DeviceLost.csproj --filter "ClassName=ComputeSharp.Tests.DeviceLost.GetDefaultDeviceTests" -c Release -p:UseD3D12MemoryAllocator=true -v n --output Detailed
 
-  # Run all Win2D tests (separately, as they need a packaged test app)
+  # Run all Win2D tests (separately, as they need a WinUI test app)
   run-tests-win2d:
     needs: [build-solution]
     runs-on: windows-2025
