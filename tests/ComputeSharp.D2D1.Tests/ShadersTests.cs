@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using ComputeSharp.D2D1.Descriptors;
 using ComputeSharp.D2D1.Interop;
@@ -102,7 +103,7 @@ public class ShadersTests
         RunTest<TerracedHills>(0.000027f);
     }
 
-    private static void RunTest<T>(float threshold = 0.00001f)
+    private static void RunTest<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>(float threshold = 0.00001f)
         where T : unmanaged, ID2D1PixelShader, ID2D1PixelShaderDescriptor<T>
     {
         T shader = (T)Activator.CreateInstance(typeof(T), 0f, new int2(1280, 720))!;
