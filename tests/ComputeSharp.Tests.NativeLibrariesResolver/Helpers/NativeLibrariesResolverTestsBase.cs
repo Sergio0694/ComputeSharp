@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace ComputeSharp.Tests.NativeLibrariesResolver.Helpers;
@@ -35,9 +36,9 @@ public abstract class NativeLibrariesResolverTestsBase
 
     [TestMethod]
     [DataRow(Configuration.Debug, RID.None)]
-    [DataRow(Configuration.Debug, RID.Win_x64)]
+    [DataRow(Configuration.Debug, RID.Current)]
     [DataRow(Configuration.Release, RID.None)]
-    [DataRow(Configuration.Release, RID.Win_x64)]
+    [DataRow(Configuration.Release, RID.Current)]
     public void DotnetRunWorks(Configuration configuration, RID rid)
     {
         CleanSampleProject(configuration, rid);
@@ -47,9 +48,9 @@ public abstract class NativeLibrariesResolverTestsBase
 
     [TestMethod]
     [DataRow(Configuration.Debug, RID.None)]
-    [DataRow(Configuration.Debug, RID.Win_x64)]
+    [DataRow(Configuration.Debug, RID.Current)]
     [DataRow(Configuration.Release, RID.None)]
-    [DataRow(Configuration.Release, RID.Win_x64)]
+    [DataRow(Configuration.Release, RID.Current)]
     public void DotnetBuildWithRunningDotnetHostFromProjectDirectoryWorks(Configuration configuration, RID rid)
     {
         CleanSampleProject(configuration, rid);
@@ -62,9 +63,9 @@ public abstract class NativeLibrariesResolverTestsBase
 
     [TestMethod]
     [DataRow(Configuration.Debug, RID.None)]
-    [DataRow(Configuration.Debug, RID.Win_x64)]
+    [DataRow(Configuration.Debug, RID.Current)]
     [DataRow(Configuration.Release, RID.None)]
-    [DataRow(Configuration.Release, RID.Win_x64)]
+    [DataRow(Configuration.Release, RID.Current)]
     public void DotnetBuildWithRunningDotnetHostDirectlyWorks(Configuration configuration, RID rid)
     {
         CleanSampleProject(configuration, rid);
@@ -77,9 +78,9 @@ public abstract class NativeLibrariesResolverTestsBase
 
     [TestMethod]
     [DataRow(Configuration.Debug, RID.None)]
-    [DataRow(Configuration.Debug, RID.Win_x64)]
+    [DataRow(Configuration.Debug, RID.Current)]
     [DataRow(Configuration.Release, RID.None)]
-    [DataRow(Configuration.Release, RID.Win_x64)]
+    [DataRow(Configuration.Release, RID.Current)]
     public void DotnetBuildWithRunningAppHostFromProjectDirectoryWorks(Configuration configuration, RID rid)
     {
         CleanSampleProject(configuration, rid);
@@ -92,9 +93,9 @@ public abstract class NativeLibrariesResolverTestsBase
 
     [TestMethod]
     [DataRow(Configuration.Debug, RID.None)]
-    [DataRow(Configuration.Debug, RID.Win_x64)]
+    [DataRow(Configuration.Debug, RID.Current)]
     [DataRow(Configuration.Release, RID.None)]
-    [DataRow(Configuration.Release, RID.Win_x64)]
+    [DataRow(Configuration.Release, RID.Current)]
     public void DotnetBuildWithRunningAppHostDirectlyWorks(Configuration configuration, RID rid)
     {
         CleanSampleProject(configuration, rid);
@@ -116,11 +117,11 @@ public abstract class NativeLibrariesResolverTestsBase
     {
         // Publishing without specifying a RID is not supported.
         // Furthermore, only publishing in Release mode is tested.
-        CleanSampleProject(Configuration.Release, RID.Win_x64);
+        CleanSampleProject(Configuration.Release, RID.Current);
 
-        _ = Exec(SampleProjectDirectory, "dotnet", $"publish -c Release -r win-x64 {ToOption(publishMode)} {ToOption(deploymentMode)} {ToOption(nativeLibsDeploymentMode)} /bl");
+        _ = Exec(SampleProjectDirectory, "dotnet", $"publish -c Release {ToOption(RID.Current)} {ToOption(publishMode)} {ToOption(deploymentMode)} {ToOption(nativeLibsDeploymentMode)} /bl");
 
-        string pathToAppHost = Path.Combine("bin", $"Release", "net10.0", "win-x64", "publish", $"{SampleProjectName}.exe");
+        string pathToAppHost = Path.Combine("bin", $"Release", "net10.0", ToDirectory(RID.Current), "publish", $"{SampleProjectName}.exe");
 
         Assert.AreEqual(0, Exec(SampleProjectDirectory, pathToAppHost, ""));
     }
@@ -183,7 +184,7 @@ public abstract class NativeLibrariesResolverTestsBase
         return rid switch
         {
             RID.None => "",
-            RID.Win_x64 => "-r win-x64",
+            RID.Current => $"-r {RuntimeInformation.RuntimeIdentifier}",
             _ => throw new InvalidEnumArgumentException(nameof(rid), (int)rid, typeof(RID))
         };
     }
@@ -244,7 +245,7 @@ public abstract class NativeLibrariesResolverTestsBase
         return rid switch
         {
             RID.None => "",
-            RID.Win_x64 => "win-x64",
+            RID.Current => RuntimeInformation.RuntimeIdentifier,
             _ => throw new InvalidEnumArgumentException(nameof(rid), (int)rid, typeof(RID))
         };
     }
@@ -265,7 +266,11 @@ public enum Configuration
 public enum RID
 {
     None,
-    Win_x64
+
+    /// <summary>
+    /// The runtime identifier of the current process (eg. <c>win-x64</c> or <c>win-arm64</c>).
+    /// </summary>
+    Current
 }
 
 /// <summary>
