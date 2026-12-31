@@ -1,7 +1,6 @@
 using System;
 using System.Buffers;
 using System.IO;
-using System.Reflection;
 using CommunityToolkit.HighPerformance.Buffers;
 #if USE_D3D12MA
 using ComputeSharp.D3D12MemoryAllocator;
@@ -35,7 +34,7 @@ public class ImagingTests
     [Data(typeof(ReadOnlySpan<char>))]
     public void LoadAsRgba32_FromFile(Device device, Type textureType, Type inputType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging", "city.jpg");
 
         using Texture2D<Rgba32> texture = device.Get().LoadTexture2D<Rgba32, float4>(textureType, inputType, path);
 
@@ -53,7 +52,7 @@ public class ImagingTests
     [Data(typeof(ReadOnlySpan<char>))]
     public void LoadAsRgba32_FromFile_WithUploadTexture(Device device, Type textureType, Type inputType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging", "city.jpg");
 
         Image original = Image.LoadAsRgba32(path);
 
@@ -74,7 +73,7 @@ public class ImagingTests
     [Resource(typeof(ReadWriteTexture2D<,>))]
     public void LoadAsRgba32_FromBuffer(Device device, Type textureType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging", "city.jpg");
 
         byte[] buffer = File.ReadAllBytes(path);
 
@@ -92,7 +91,7 @@ public class ImagingTests
     [Resource(typeof(ReadWriteTexture2D<>))]
     public void LoadAsRgba32_FromBuffer_WithUploadTexture(Device device, Type textureType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging", "city.jpg");
 
         Image original = Image.LoadAsRgba32(path);
 
@@ -115,7 +114,7 @@ public class ImagingTests
     [Resource(typeof(ReadWriteTexture2D<,>))]
     public void LoadAsRgba32_FromStream(Device device, Type textureType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging", "city.jpg");
 
         using Stream stream = File.OpenRead(path);
 
@@ -133,7 +132,7 @@ public class ImagingTests
     [Resource(typeof(ReadWriteTexture2D<>))]
     public void LoadAsRgba32_FromStream_WithUploadTexture(Device device, Type textureType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging", "city.jpg");
 
         Image original = Image.LoadAsRgba32(path);
 
@@ -155,14 +154,16 @@ public class ImagingTests
     [Data(3840, 2562)]
     [Data(3839, 2560)]
     [Data(3844, 2564)]
-    [ExpectedException(typeof(ArgumentException))]
     public void LoadAsRgba32_FromStream_WithUploadTexture_SizeMismatch(Device device, int width, int height)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging", "city.jpg");
 
         using UploadTexture2D<Rgba32> upload = device.Get().AllocateUploadTexture2D<Rgba32>(width, height);
 
-        upload.Load(path);
+        _ = Assert.ThrowsExactly<ArgumentException>(() =>
+        {
+            upload.Load(path);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -173,7 +174,7 @@ public class ImagingTests
     [Data(typeof(ReadOnlySpan<char>))]
     public void LoadAsBgra32_FromFile(Device device, Type textureType, Type inputType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging", "city.jpg");
 
         using Texture2D<Bgra32> texture = device.Get().LoadTexture2D<Bgra32, float4>(textureType, inputType, path);
 
@@ -189,7 +190,7 @@ public class ImagingTests
     [Resource(typeof(ReadWriteTexture2D<,>))]
     public void LoadAsBgra32_FromStream(Device device, Type textureType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging", "city.jpg");
 
         using Stream stream = File.OpenRead(path);
 
@@ -209,7 +210,7 @@ public class ImagingTests
     [Data(typeof(ReadOnlySpan<char>))]
     public void LoadAsBgra32_FromFile_WithSameFormat(Device device, Type textureType, Type inputType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets", "CityAfter1024x1024Sampling.png");
+        string path = Path.Combine(AppContext.BaseDirectory, "Assets", "CityAfter1024x1024Sampling.png");
 
         using Texture2D<Bgra32> texture = device.Get().LoadTexture2D<Bgra32, float4>(textureType, inputType, path);
 
@@ -225,7 +226,7 @@ public class ImagingTests
     [Resource(typeof(ReadWriteTexture2D<,>))]
     public void LoadAsBgra32_FromStream_WithSameFormat(Device device, Type textureType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets", "CityAfter1024x1024Sampling.png");
+        string path = Path.Combine(AppContext.BaseDirectory, "Assets", "CityAfter1024x1024Sampling.png");
 
         using Stream stream = File.OpenRead(path);
 
@@ -245,7 +246,7 @@ public class ImagingTests
     [Data(typeof(ReadOnlySpan<char>))]
     public void LoadAsR8_FromFile(Device device, Type textureType, Type inputType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging", "city.jpg");
 
         using Texture2D<R8> texture = device.Get().LoadTexture2D<R8, float>(textureType, inputType, path);
 
@@ -261,7 +262,7 @@ public class ImagingTests
     [Resource(typeof(ReadWriteTexture2D<,>))]
     public void LoadAsR8_FromFile(Device device, Type textureType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging", "city.jpg");
 
         using Stream stream = File.OpenRead(path);
 
@@ -277,20 +278,28 @@ public class ImagingTests
     [Device(Device.Warp)]
     [Resource(typeof(ReadOnlyTexture2D<,>))]
     [Resource(typeof(ReadWriteTexture2D<,>))]
-    [ExpectedException(typeof(ArgumentNullException))]
     public void LoadAsRgba32_WithNullPath(Device device, Type textureType)
     {
-        using Texture2D<Rgba32> texture = device.Get().LoadTexture2D<Rgba32, float4>(textureType, typeof(string), null!);
+        GraphicsDevice graphicsDevice = device.Get();
+
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            using Texture2D<Rgba32> texture = graphicsDevice.LoadTexture2D<Rgba32, float4>(textureType, typeof(string), null!);
+        });
     }
 
     [CombinatorialTestMethod]
     [Device(Device.Warp)]
     [Resource(typeof(ReadOnlyTexture2D<,>))]
     [Resource(typeof(ReadWriteTexture2D<,>))]
-    [ExpectedException(typeof(ArgumentNullException))]
     public void LoadAsRgba32_WithNullStream(Device device, Type textureType)
     {
-        using Texture2D<Rgba32> texture = device.Get().LoadTexture2D<Rgba32, float4>(textureType, (Stream)null!);
+        GraphicsDevice graphicsDevice = device.Get();
+
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            using Texture2D<Rgba32> texture = graphicsDevice.LoadTexture2D<Rgba32, float4>(textureType, (Stream)null!);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -301,7 +310,7 @@ public class ImagingTests
     [Data(typeof(ReadOnlySpan<char>))]
     public void SaveRgba32AsJpeg_ToFile(Device device, Type textureType, Type inputType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging");
         string expectedPath = Path.Combine(path, "city.jpg");
         string actualPath = Path.Combine(path, "city_rgba32_saved.jpg");
 
@@ -318,7 +327,7 @@ public class ImagingTests
     [Resource(typeof(ReadWriteTexture2D<,>))]
     public void SaveRgba32AsJpeg_ToStream(Device device, Type textureType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging");
         string expectedPath = Path.Combine(path, "city.jpg");
         string actualPath = Path.Combine(path, "city_rgba32_saved.jpg");
 
@@ -338,7 +347,7 @@ public class ImagingTests
     [Resource(typeof(ReadWriteTexture2D<,>))]
     public void SaveRgba32AsJpeg_ToBufferWriter(Device device, Type textureType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging");
         string expectedPath = Path.Combine(path, "city.jpg");
         string actualPath = Path.Combine(path, "city_rgba32_saved.jpg");
 
@@ -362,7 +371,7 @@ public class ImagingTests
     [Data(typeof(ReadOnlySpan<char>))]
     public void SaveRgba32AsJpeg_ToFile_WithReadBackTexture(Device device, Type textureType, Type inputType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging");
         string expectedPath = Path.Combine(path, "city.jpg");
         string actualPath = Path.Combine(path, "city_rgba32_saved.jpg");
 
@@ -382,7 +391,7 @@ public class ImagingTests
     [Resource(typeof(ReadWriteTexture2D<,>))]
     public void SaveRgba32AsJpeg_ToStream_WithReadBackTexture(Device device, Type textureType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging");
         string expectedPath = Path.Combine(path, "city.jpg");
         string actualPath = Path.Combine(path, "city_rgba32_saved.jpg");
 
@@ -405,7 +414,7 @@ public class ImagingTests
     [Resource(typeof(ReadWriteTexture2D<,>))]
     public void SaveRgba32AsJpeg_ToBufferWriter_WithReadBackTexture(Device device, Type textureType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging");
         string expectedPath = Path.Combine(path, "city.jpg");
         string actualPath = Path.Combine(path, "city_rgba32_saved.jpg");
 
@@ -428,51 +437,57 @@ public class ImagingTests
     [Device(Device.Warp)]
     [Resource(typeof(ReadOnlyTexture2D<,>))]
     [Resource(typeof(ReadWriteTexture2D<,>))]
-    [ExpectedException(typeof(ArgumentNullException))]
     public void SaveRgba32AsJpeg_ToFile_WithReadBackTexture_WithNullPath(Device device, Type textureType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging", "city.jpg");
 
         using Texture2D<Rgba32> texture = device.Get().LoadTexture2D<Rgba32, float4>(textureType, typeof(string), path);
         using ReadBackTexture2D<Rgba32> readback = device.Get().AllocateReadBackTexture2D<Rgba32>(texture.Width, texture.Height);
 
         texture.CopyTo(readback);
 
-        readback.Save(typeof(string), null!);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            readback.Save(typeof(string), null!);
+        });
     }
 
     [CombinatorialTestMethod]
     [Device(Device.Warp)]
     [Resource(typeof(ReadOnlyTexture2D<,>))]
     [Resource(typeof(ReadWriteTexture2D<,>))]
-    [ExpectedException(typeof(ArgumentNullException))]
     public void SaveRgba32AsJpeg_ToStream_WithReadBackTexture_WithNullStream(Device device, Type textureType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging", "city.jpg");
 
         using Texture2D<Rgba32> texture = device.Get().LoadTexture2D<Rgba32, float4>(textureType, typeof(string), path);
         using ReadBackTexture2D<Rgba32> readback = device.Get().AllocateReadBackTexture2D<Rgba32>(texture.Width, texture.Height);
 
         texture.CopyTo(readback);
 
-        readback.Save((Stream)null!, ImageFormat.Jpeg);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            readback.Save((Stream)null!, ImageFormat.Jpeg);
+        });
     }
 
     [CombinatorialTestMethod]
     [Device(Device.Warp)]
     [Resource(typeof(ReadOnlyTexture2D<,>))]
     [Resource(typeof(ReadWriteTexture2D<,>))]
-    [ExpectedException(typeof(ArgumentNullException))]
     public void SaveRgba32AsJpeg_ToBufferWriter_WithReadBackTexture_WithNullBufferWriter(Device device, Type textureType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging", "city.jpg");
 
         using Texture2D<Rgba32> texture = device.Get().LoadTexture2D<Rgba32, float4>(textureType, typeof(string), path);
         using ReadBackTexture2D<Rgba32> readback = device.Get().AllocateReadBackTexture2D<Rgba32>(texture.Width, texture.Height);
 
         texture.CopyTo(readback);
 
-        readback.Save((IBufferWriter<byte>)null!, ImageFormat.Jpeg);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            readback.Save((IBufferWriter<byte>)null!, ImageFormat.Jpeg);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -483,7 +498,7 @@ public class ImagingTests
     [Data(typeof(ReadOnlySpan<char>))]
     public void SaveBgra32AsJpeg_ToFile(Device device, Type textureType, Type inputType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging");
         string expectedPath = Path.Combine(path, "city.jpg");
         string actualPath = Path.Combine(path, "city_bgra32_saved.jpg");
 
@@ -502,7 +517,7 @@ public class ImagingTests
     [Data(typeof(ReadOnlySpan<char>))]
     public void SaveR8AsJpeg_ToFile(Device device, Type textureType, Type inputType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging");
         string sourcePath = Path.Combine(path, "city.jpg");
         string actualPath = Path.Combine(path, "city_r8_saved.jpg");
 
@@ -517,13 +532,15 @@ public class ImagingTests
     [Device(Device.Warp)]
     [Resource(typeof(ReadOnlyTexture2D<,>))]
     [Resource(typeof(ReadWriteTexture2D<,>))]
-    [ExpectedException(typeof(ArgumentNullException))]
     public void SaveRgba32AsJpeg_ToFile_WithNullPath(Device device, Type textureType)
     {
-        string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging", "city.jpg");
+        string path = Path.Combine(AppContext.BaseDirectory, "Imaging", "city.jpg");
 
         using Texture2D<Rgba32> texture = device.Get().LoadTexture2D<Rgba32, float4>(textureType, typeof(string), path);
 
-        texture.Save(typeof(string), null!);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            texture.Save(typeof(string), null!);
+        });
     }
 }

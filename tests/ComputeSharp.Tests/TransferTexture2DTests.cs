@@ -23,10 +23,10 @@ public partial class TransferTexture2DTests
         using TransferTexture2D<float> texture = device.Get().AllocateTransferTexture2D<float>(textureType, 128, 256, allocationMode);
 
         Assert.IsNotNull(texture);
-        Assert.AreEqual(texture.Width, 128);
-        Assert.AreEqual(texture.Height, 256);
-        Assert.AreEqual(texture.View.Width, 128);
-        Assert.AreEqual(texture.View.Height, 256);
+        Assert.AreEqual(128, texture.Width);
+        Assert.AreEqual(256, texture.Height);
+        Assert.AreEqual(128, texture.View.Width);
+        Assert.AreEqual(256, texture.View.Height);
         Assert.AreSame(texture.GraphicsDevice, device.Get());
 
         if (allocationMode == AllocationMode.Clear)
@@ -35,7 +35,7 @@ public partial class TransferTexture2DTests
             {
                 foreach (float x in texture.View.GetRowSpan(y))
                 {
-                    Assert.AreEqual(x, 0f);
+                    Assert.AreEqual(0f, x);
                 }
             }
         }
@@ -49,24 +49,30 @@ public partial class TransferTexture2DTests
     [Data(128, -1)]
     [Data(0, -4314)]
     [Data(-14, -53)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void Allocate_Uninitialized_Fail(Device device, Type textureType, int width, int height)
     {
-        using TransferTexture2D<float> texture = device.Get().AllocateTransferTexture2D<float>(textureType, width, height);
+        GraphicsDevice graphicsDevice = device.Get();
+
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            using TransferTexture2D<float> texture = graphicsDevice.AllocateTransferTexture2D<float>(textureType, width, height);
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
     [Resource(typeof(UploadTexture2D<>))]
     [Resource(typeof(ReadBackTexture2D<>))]
-    [ExpectedException(typeof(ObjectDisposedException))]
     public void UsageAfterDispose(Device device, Type textureType)
     {
         using TransferTexture2D<float> texture = device.Get().AllocateTransferTexture2D<float>(textureType, 32, 32);
 
         texture.Dispose();
 
-        _ = texture.View;
+        _ = Assert.ThrowsExactly<ObjectDisposedException>(() =>
+        {
+            _ = texture.View;
+        });
     }
 
     [CombinatorialTestMethod]
@@ -147,8 +153,8 @@ public partial class TransferTexture2DTests
 
         readOnlyTexture2D.CopyTo(readBackTexture2D);
 
-        Assert.AreEqual(readBackTexture2D.Width, 256);
-        Assert.AreEqual(readBackTexture2D.Height, 256);
+        Assert.AreEqual(256, readBackTexture2D.Width);
+        Assert.AreEqual(256, readBackTexture2D.Height);
 
         fixed (int* p = source)
         {

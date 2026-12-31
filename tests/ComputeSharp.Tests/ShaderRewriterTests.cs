@@ -34,15 +34,15 @@ public partial class ShaderRewriterTests
         Assert.IsTrue(float.IsNaN(results1[0]));
         Assert.IsTrue(float.IsPositiveInfinity(results1[1]));
         Assert.IsTrue(float.IsNegativeInfinity(results1[2]));
-        Assert.AreEqual(results1[3], 1);
-        Assert.AreEqual(results1[4], 1);
-        Assert.AreEqual(results1[5], 1);
+        Assert.AreEqual(1, results1[3]);
+        Assert.AreEqual(1, results1[4]);
+        Assert.AreEqual(1, results1[5]);
         Assert.IsTrue(float.IsNaN(results1[6]));
         Assert.IsTrue(float.IsPositiveInfinity(results1[7]));
         Assert.IsTrue(float.IsNegativeInfinity(results1[8]));
-        Assert.AreEqual(results1[9], 1);
-        Assert.AreEqual(results1[10], 1);
-        Assert.AreEqual(results1[11], 1);
+        Assert.AreEqual(1, results1[9]);
+        Assert.AreEqual(1, results1[10]);
+        Assert.AreEqual(1, results1[11]);
 
         Assert.IsTrue(double.IsNaN(results2[0]));
         Assert.IsTrue(double.IsPositiveInfinity(results2[1]));
@@ -105,14 +105,14 @@ public partial class ShaderRewriterTests
 
         float[] results = buffer.ToArray();
 
-        Assert.AreEqual(results[0], 1);
-        Assert.AreEqual(results[1], 0);
-        Assert.AreEqual(results[2], 7);
-        Assert.AreEqual(results[3], 3);
-        Assert.AreEqual(results[4], 0);
-        Assert.AreEqual(results[5], 1);
-        Assert.AreEqual(results[6], 0);
-        Assert.AreEqual(results[7], 0);
+        Assert.AreEqual(1, results[0]);
+        Assert.AreEqual(0, results[1]);
+        Assert.AreEqual(7, results[2]);
+        Assert.AreEqual(3, results[3]);
+        Assert.AreEqual(0, results[4]);
+        Assert.AreEqual(1, results[5]);
+        Assert.AreEqual(0, results[6]);
+        Assert.AreEqual(0, results[7]);
     }
 
     [AutoConstructor]
@@ -726,14 +726,14 @@ public partial class ShaderRewriterTests
 
         float[] results = buffer.ToArray();
 
-        Assert.AreEqual(results[0], ConstantsInShaderConstantFieldsShader.rot_angle, 0.0001f);
-        Assert.AreEqual(results[1], ConstantsInShaderConstantFieldsShader.rot_angle2, 0.0001f);
+        Assert.AreEqual(ConstantsInShaderConstantFieldsShader.rot_angle, results[0], 0.0001f);
+        Assert.AreEqual(ConstantsInShaderConstantFieldsShader.rot_angle2, results[1], 0.0001f);
         Assert.AreEqual(results[2], (float)Math.Cos(ConstantsInShaderConstantFieldsShader.rot_angle), 0.0001f);
         Assert.AreEqual(results[3], -(float)Math.Sin((float)(137.2 / 180.0 * Constants.PI2)), 0.0001f);
         Assert.AreEqual(results[4], (float)Math.Cos(Math.Sin(ConstantsInShaderConstantFieldsShader.sin)), 0.0001f);
         Assert.AreEqual(results[5], (float)(Math.Sin(ConstantsInShaderConstantFieldsShader.sin) + Math.Cos(Math.Sin(ConstantsInShaderConstantFieldsShader.sin))), 0.0001f);
-        Assert.AreEqual(results[6], ConstantsInShaderConstantFieldsShader.exponentLowercase, 0.0001f);
-        Assert.AreEqual(results[7], ConstantsInShaderConstantFieldsShader.exponentUppercase, 0.0001f);
+        Assert.AreEqual(ConstantsInShaderConstantFieldsShader.exponentLowercase, results[6], 0.0001f);
+        Assert.AreEqual(ConstantsInShaderConstantFieldsShader.exponentUppercase, results[7], 0.0001f);
         Assert.AreEqual(results[8], ConstantsInShaderConstantFieldsShader.exponentLowercaseField, 0.0001f);
         Assert.AreEqual(results[9], ConstantsInShaderConstantFieldsShader.exponentUppercaseField, 0.0001f);
     }
@@ -887,23 +887,23 @@ public partial class ShaderRewriterTests
 
         float[] results1 = buffer1.ToArray();
 
-        Assert.AreEqual(results1[0], DoubleConstantsInShaderConstantFieldsShader.DoubleToFloatConstant, 0.0001f);
+        Assert.AreEqual(DoubleConstantsInShaderConstantFieldsShader.DoubleToFloatConstant, results1[0], 0.0001f);
         Assert.AreEqual(results1[1], DoubleConstantsInShaderConstantFieldsShader.DoubleToFloatField, 0.0001f);
-        Assert.AreEqual(results1[2], DoubleConstants.PI, 0.0001f);
-        Assert.AreEqual(results1[3], (float)(1 / 255.0), 0.0001f);
-        Assert.AreEqual(results1[4], DoubleConstantsInShaderConstantFieldsShader.floatExponentLowercase, 0.0001f);
-        Assert.AreEqual(results1[5], DoubleConstantsInShaderConstantFieldsShader.floatExponentUppercase, 0.0001f);
+        Assert.AreEqual(DoubleConstants.PI, results1[2], 0.0001f);
+        Assert.AreEqual((float)(1 / 255.0), results1[3], 0.0001f);
+        Assert.AreEqual(DoubleConstantsInShaderConstantFieldsShader.floatExponentLowercase, results1[4], 0.0001f);
+        Assert.AreEqual(DoubleConstantsInShaderConstantFieldsShader.floatExponentUppercase, results1[5], 0.0001f);
         Assert.AreEqual(results1[6], DoubleConstantsInShaderConstantFieldsShader.floatExponentLowercaseField, 0.0001f);
         Assert.AreEqual(results1[7], DoubleConstantsInShaderConstantFieldsShader.floatExponentUppercaseField, 0.0001f);
 
         double[] results2 = buffer2.ToArray();
 
-        Assert.AreEqual(results2[0], DoubleConstantsInShaderConstantFieldsShader.DoubleConstant, 0.0001f);
+        Assert.AreEqual(DoubleConstantsInShaderConstantFieldsShader.DoubleConstant, results2[0], 0.0001f);
         Assert.AreEqual(results2[1], DoubleConstantsInShaderConstantFieldsShader.DoubleField, 0.0001f);
-        Assert.AreEqual(results2[2], DoubleConstants.PI2, 0.0001f);
-        Assert.AreEqual(results2[3], 1 / 255.0, 0.0001f);
-        Assert.AreEqual(results2[4], DoubleConstantsInShaderConstantFieldsShader.exponentLowercase, 0.0001f);
-        Assert.AreEqual(results2[5], DoubleConstantsInShaderConstantFieldsShader.exponentUppercase, 0.0001f);
+        Assert.AreEqual(DoubleConstants.PI2, results2[2], 0.0001f);
+        Assert.AreEqual(1 / 255.0, results2[3], 0.0001f);
+        Assert.AreEqual(DoubleConstantsInShaderConstantFieldsShader.exponentLowercase, results2[4], 0.0001f);
+        Assert.AreEqual(DoubleConstantsInShaderConstantFieldsShader.exponentUppercase, results2[5], 0.0001f);
         Assert.AreEqual(results2[6], DoubleConstantsInShaderConstantFieldsShader.exponentLowercaseField, 0.0001f);
         Assert.AreEqual(results2[7], DoubleConstantsInShaderConstantFieldsShader.exponentUppercaseField, 0.0001f);
     }

@@ -33,7 +33,7 @@ public partial class BufferTests
         {
             foreach (float x in buffer.ToArray())
             {
-                Assert.AreEqual(x, 0f);
+                Assert.AreEqual(0f, x);
             }
         }
     }
@@ -45,10 +45,14 @@ public partial class BufferTests
     [Resource(typeof(ReadWriteBuffer<>))]
     [Data(-247824)]
     [Data(-1)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void Allocate_Uninitialized_Fail(Device device, Type bufferType, int length)
     {
-        using Buffer<float> buffer = device.Get().AllocateBuffer<float>(bufferType, length);
+        GraphicsDevice graphicsDevice = device.Get();
+
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            using Buffer<float> buffer = graphicsDevice.AllocateBuffer<float>(bufferType, length);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -112,14 +116,16 @@ public partial class BufferTests
     [Resource(typeof(ConstantBuffer<>))]
     [Resource(typeof(ReadOnlyBuffer<>))]
     [Resource(typeof(ReadWriteBuffer<>))]
-    [ExpectedException(typeof(ObjectDisposedException))]
     public void UsageAfterDispose(Device device, Type bufferType)
     {
         using Buffer<float> buffer = device.Get().AllocateBuffer<float>(bufferType, 128);
 
         buffer.Dispose();
 
-        _ = buffer.ToArray();
+        _ = Assert.ThrowsExactly<ObjectDisposedException>(() =>
+        {
+            _ = buffer.ToArray();
+        });
     }
 
     [CombinatorialTestMethod]
@@ -152,14 +158,16 @@ public partial class BufferTests
     [Data(8192, 128)]
     [Data(512, 4096)]
     [Data(512, -128)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void CopyTo_RangeToArray_Fail(Device device, Type bufferType, int offset, int count)
     {
         float[] array = Enumerable.Range(0, 4096).Select(static i => (float)i).ToArray();
 
         using Buffer<float> buffer = device.Get().AllocateBuffer(bufferType, array);
 
-        _ = buffer.ToArray(offset, count);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            _ = buffer.ToArray(offset, count);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -196,7 +204,6 @@ public partial class BufferTests
     [Data(0, 512, 4096)]
     [Data(1024, 12, 3600)]
     [Data(1024, 12, -2096)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void CopyTo_RangeToVoid_Fail(Device device, Type bufferType, int sourceOffset, int destinationOffset, int count)
     {
         float[] array = Enumerable.Range(0, 4096).Select(static i => (float)i).ToArray();
@@ -205,7 +212,10 @@ public partial class BufferTests
 
         float[] result = new float[4096];
 
-        buffer.CopyTo(result, sourceOffset, destinationOffset, count);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            buffer.CopyTo(result, sourceOffset, destinationOffset, count);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -249,7 +259,6 @@ public partial class BufferTests
     [Data(0, 512, 4096)]
     [Data(1024, 12, 3600)]
     [Data(1024, 12, -2096)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void CopyTo_BufferToVoid_Fail(Device device, Type sourceType, Type destinationType, int sourceOffset, int destinationOffset, int count)
     {
         float[] array = Enumerable.Range(0, 4096).Select(static i => (float)i).ToArray();
@@ -257,7 +266,10 @@ public partial class BufferTests
         using Buffer<float> source = device.Get().AllocateBuffer(sourceType, array);
         using Buffer<float> destination = device.Get().AllocateBuffer<float>(destinationType, 4096);
 
-        source.CopyTo(destination, sourceOffset, destinationOffset, count);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            source.CopyTo(destination, sourceOffset, destinationOffset, count);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -394,33 +406,37 @@ public partial class BufferTests
     [Resource(typeof(ConstantBuffer<>))]
     [Resource(typeof(ReadOnlyBuffer<>))]
     [Resource(typeof(ReadWriteBuffer<>))]
-    [ExpectedException(typeof(UnsupportedDoubleOperationException))]
     public void Dispatch_Buffer_DoublePrecision_ThrowsExceptionIfUnsupported(Device device, Type resourceType)
     {
-        if (device.Get().IsDoublePrecisionSupportAvailable())
+        GraphicsDevice graphicsDevice = device.Get();
+
+        if (graphicsDevice.IsDoublePrecisionSupportAvailable())
         {
             Assert.Inconclusive();
         }
 
-        using Buffer<double> buffer = device.Get().AllocateBuffer<double>(resourceType, 32);
-
-        Assert.Fail();
+        _ = Assert.ThrowsExactly<UnsupportedDoubleOperationException>(() =>
+        {
+            using Buffer<double> buffer = graphicsDevice.AllocateBuffer<double>(resourceType, 32);
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
     [Resource(typeof(UploadBuffer<>))]
     [Resource(typeof(ReadBackBuffer<>))]
-    [ExpectedException(typeof(UnsupportedDoubleOperationException))]
     public void Dispatch_TransferBuffer_DoublePrecision_ThrowsExceptionIfUnsupported(Device device, Type resourceType)
     {
-        if (device.Get().IsDoublePrecisionSupportAvailable())
+        GraphicsDevice graphicsDevice = device.Get();
+
+        if (graphicsDevice.IsDoublePrecisionSupportAvailable())
         {
             Assert.Inconclusive();
         }
 
-        using TransferBuffer<double> buffer = device.Get().AllocateTransferBuffer<double>(resourceType, 32);
-
-        Assert.Fail();
+        _ = Assert.ThrowsExactly<UnsupportedDoubleOperationException>(() =>
+        {
+            using TransferBuffer<double> buffer = graphicsDevice.AllocateTransferBuffer<double>(resourceType, 32);
+        });
     }
 }

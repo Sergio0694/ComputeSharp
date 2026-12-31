@@ -30,7 +30,7 @@ public unsafe partial class InteropServicesTests
 
         int hResult = InteropServices.TryGetID3D12Device(device.Get(), Windows.__uuidof<ID3D12Device>(), (void**)d3D12Device.GetAddressOf());
 
-        Assert.AreEqual(hResult, S.S_OK);
+        Assert.AreEqual(S.S_OK, hResult);
         Assert.IsTrue(d3D12Device.Get() != null);
 
         luid = d3D12Device.Get()->GetAdapterLuid();
@@ -52,16 +52,16 @@ public unsafe partial class InteropServicesTests
             InteropServices.GetID3D12Resource(buffer, Windows.__uuidof<ID3D12Resource>(), (void**)d3D12Resource.GetAddressOf());
 
             Assert.IsTrue(d3D12Resource.Get() != null);
-            Assert.AreEqual(d3D12Resource.Get()->GetDesc().Dimension, D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_BUFFER);
+            Assert.AreEqual(D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_BUFFER, d3D12Resource.Get()->GetDesc().Dimension);
             Assert.IsTrue(d3D12Resource.GetReferenceCount() > 1);
 
             d3D12Resource.Dispose();
 
             int hResult = InteropServices.TryGetID3D12Resource(buffer, Windows.__uuidof<ID3D12Resource>(), (void**)d3D12Resource.GetAddressOf());
 
-            Assert.AreEqual(hResult, S.S_OK);
+            Assert.AreEqual(S.S_OK, hResult);
             Assert.IsTrue(d3D12Resource.Get() != null);
-            Assert.AreEqual(d3D12Resource.Get()->GetDesc().Dimension, D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_BUFFER);
+            Assert.AreEqual(D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_BUFFER, d3D12Resource.Get()->GetDesc().Dimension);
             Assert.IsTrue(d3D12Resource.GetReferenceCount() > 1);
         }
 
@@ -83,16 +83,16 @@ public unsafe partial class InteropServicesTests
             InteropServices.GetID3D12Resource(buffer, Windows.__uuidof<ID3D12Resource>(), (void**)d3D12Resource.GetAddressOf());
 
             Assert.IsTrue(d3D12Resource.Get() != null);
-            Assert.AreEqual(d3D12Resource.Get()->GetDesc().Dimension, D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_TEXTURE2D);
+            Assert.AreEqual(D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_TEXTURE2D, d3D12Resource.Get()->GetDesc().Dimension);
             Assert.IsTrue(d3D12Resource.GetReferenceCount() > 1);
 
             d3D12Resource.Dispose();
 
             int hResult = InteropServices.TryGetID3D12Resource(buffer, Windows.__uuidof<ID3D12Resource>(), (void**)d3D12Resource.GetAddressOf());
 
-            Assert.AreEqual(hResult, S.S_OK);
+            Assert.AreEqual(S.S_OK, hResult);
             Assert.IsTrue(d3D12Resource.Get() != null);
-            Assert.AreEqual(d3D12Resource.Get()->GetDesc().Dimension, D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_TEXTURE2D);
+            Assert.AreEqual(D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_TEXTURE2D, d3D12Resource.Get()->GetDesc().Dimension);
             Assert.IsTrue(d3D12Resource.GetReferenceCount() > 1);
         }
 
@@ -112,16 +112,16 @@ public unsafe partial class InteropServicesTests
             InteropServices.GetID3D12Resource(buffer, Windows.__uuidof<ID3D12Resource>(), (void**)d3D12Resource.GetAddressOf());
 
             Assert.IsTrue(d3D12Resource.Get() != null);
-            Assert.AreEqual(d3D12Resource.Get()->GetDesc().Dimension, D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_TEXTURE3D);
+            Assert.AreEqual(D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_TEXTURE3D, d3D12Resource.Get()->GetDesc().Dimension);
             Assert.IsTrue(d3D12Resource.GetReferenceCount() > 1);
 
             d3D12Resource.Dispose();
 
             int hResult = InteropServices.TryGetID3D12Resource(buffer, Windows.__uuidof<ID3D12Resource>(), (void**)d3D12Resource.GetAddressOf());
 
-            Assert.AreEqual(hResult, S.S_OK);
+            Assert.AreEqual(S.S_OK, hResult);
             Assert.IsTrue(d3D12Resource.Get() != null);
-            Assert.AreEqual(d3D12Resource.Get()->GetDesc().Dimension, D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_TEXTURE3D);
+            Assert.AreEqual(D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_TEXTURE3D, d3D12Resource.Get()->GetDesc().Dimension);
             Assert.IsTrue(d3D12Resource.GetReferenceCount() > 1);
         }
 
@@ -141,16 +141,16 @@ public unsafe partial class InteropServicesTests
             InteropServices.GetID3D12Resource(buffer, Windows.__uuidof<ID3D12Resource>(), (void**)d3D12Resource.GetAddressOf());
 
             Assert.IsTrue(d3D12Resource.Get() != null);
-            Assert.AreEqual(d3D12Resource.Get()->GetDesc().Dimension, D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_BUFFER);
+            Assert.AreEqual(D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_BUFFER, d3D12Resource.Get()->GetDesc().Dimension);
             Assert.IsTrue(d3D12Resource.GetReferenceCount() > 1);
 
             d3D12Resource.Dispose();
 
             int hResult = InteropServices.TryGetID3D12Resource(buffer, Windows.__uuidof<ID3D12Resource>(), (void**)d3D12Resource.GetAddressOf());
 
-            Assert.AreEqual(hResult, S.S_OK);
+            Assert.AreEqual(S.S_OK, hResult);
             Assert.IsTrue(d3D12Resource.Get() != null);
-            Assert.AreEqual(d3D12Resource.Get()->GetDesc().Dimension, D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_BUFFER);
+            Assert.AreEqual(D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_BUFFER, d3D12Resource.Get()->GetDesc().Dimension);
             Assert.IsTrue(d3D12Resource.GetReferenceCount() > 1);
         }
 
@@ -170,16 +170,16 @@ public unsafe partial class InteropServicesTests
             InteropServices.GetID3D12Resource(buffer, Windows.__uuidof<ID3D12Resource>(), (void**)d3D12Resource.GetAddressOf());
 
             Assert.IsTrue(d3D12Resource.Get() != null);
-            Assert.AreEqual(d3D12Resource.Get()->GetDesc().Dimension, D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_BUFFER);
+            Assert.AreEqual(D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_BUFFER, d3D12Resource.Get()->GetDesc().Dimension);
             Assert.IsTrue(d3D12Resource.GetReferenceCount() > 1);
 
             d3D12Resource.Dispose();
 
             int hResult = InteropServices.TryGetID3D12Resource(buffer, Windows.__uuidof<ID3D12Resource>(), (void**)d3D12Resource.GetAddressOf());
 
-            Assert.AreEqual(hResult, S.S_OK);
+            Assert.AreEqual(S.S_OK, hResult);
             Assert.IsTrue(d3D12Resource.Get() != null);
-            Assert.AreEqual(d3D12Resource.Get()->GetDesc().Dimension, D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_BUFFER);
+            Assert.AreEqual(D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_BUFFER, d3D12Resource.Get()->GetDesc().Dimension);
             Assert.IsTrue(d3D12Resource.GetReferenceCount() > 1);
         }
 
@@ -199,16 +199,16 @@ public unsafe partial class InteropServicesTests
             InteropServices.GetID3D12Resource(buffer, Windows.__uuidof<ID3D12Resource>(), (void**)d3D12Resource.GetAddressOf());
 
             Assert.IsTrue(d3D12Resource.Get() != null);
-            Assert.AreEqual(d3D12Resource.Get()->GetDesc().Dimension, D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_BUFFER);
+            Assert.AreEqual(D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_BUFFER, d3D12Resource.Get()->GetDesc().Dimension);
             Assert.IsTrue(d3D12Resource.GetReferenceCount() > 1);
 
             d3D12Resource.Dispose();
 
             int hResult = InteropServices.TryGetID3D12Resource(buffer, Windows.__uuidof<ID3D12Resource>(), (void**)d3D12Resource.GetAddressOf());
 
-            Assert.AreEqual(hResult, S.S_OK);
+            Assert.AreEqual(S.S_OK, hResult);
             Assert.IsTrue(d3D12Resource.Get() != null);
-            Assert.AreEqual(d3D12Resource.Get()->GetDesc().Dimension, D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_BUFFER);
+            Assert.AreEqual(D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_BUFFER, d3D12Resource.Get()->GetDesc().Dimension);
             Assert.IsTrue(d3D12Resource.GetReferenceCount() > 1);
         }
 

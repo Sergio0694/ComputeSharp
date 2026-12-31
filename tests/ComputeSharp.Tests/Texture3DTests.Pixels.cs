@@ -22,16 +22,21 @@ partial class Texture3DTests
     [Data(typeof(Rgba64), typeof(float4))]
     public void Allocate_Uninitialized_Pixel_Ok(Device device, Type textureType, Type t, Type tPixel)
     {
-        static void Test<T, TPixel>(Device device, Type textureType)
+        TestHelper.Run<AllocateUninitializedPixelTest>(t, tPixel, device, textureType);
+    }
+
+    private readonly struct AllocateUninitializedPixelTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? textureType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
-            using Texture3D<T> texture = device.Get().AllocateTexture3D<T, TPixel>(textureType, 128, 128, 2);
+            using Texture3D<T> texture = device.Get().AllocateTexture3D<T, TPixel>(textureType!, 128, 128, 2);
 
             Assert.IsNotNull(texture);
-            Assert.AreEqual(texture.Width, 128);
-            Assert.AreEqual(texture.Height, 128);
-            Assert.AreEqual(texture.Depth, 2);
+            Assert.AreEqual(128, texture.Width);
+            Assert.AreEqual(128, texture.Height);
+            Assert.AreEqual(2, texture.Depth);
             Assert.AreSame(texture.GraphicsDevice, device.Get());
 
             if (textureType == typeof(ReadOnlyTexture3D<,>))
@@ -43,8 +48,6 @@ partial class Texture3DTests
                 Assert.IsTrue(texture is ReadWriteTexture3D<T, TPixel>);
             }
         }
-
-        TestHelper.Run(Test<Rgba32, float4>, t, tPixel, device, textureType);
     }
 
     [CombinatorialTestMethod]
@@ -58,7 +61,12 @@ partial class Texture3DTests
     [Data(typeof(Rgba64), typeof(float4))]
     public void AsReadOnly_MultipleCalls_SameInstance(Device device, Type t, Type tPixel)
     {
-        static void Test<T, TPixel>(Device device)
+        TestHelper.Run<AsReadOnlyMultipleCallsTest>(t, tPixel, device);
+    }
+
+    private readonly struct AsReadOnlyMultipleCallsTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? textureType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
@@ -79,8 +87,6 @@ partial class Texture3DTests
 
             context.Transition(texture, ResourceState.ReadWrite);
         }
-
-        TestHelper.Run(Test<Rgba32, float4>, t, tPixel, device);
     }
 
     [CombinatorialTestMethod]
@@ -92,20 +98,23 @@ partial class Texture3DTests
     [Data(typeof(Rg32), typeof(float2))]
     [Data(typeof(Rgba32), typeof(float4))]
     [Data(typeof(Rgba64), typeof(float4))]
-    [ExpectedException(typeof(InvalidOperationException))]
     public void AsReadOnly_InvalidState_ThrowInvalidOperationException(Device device, Type t, Type tPixel)
     {
-        static void Test<T, TPixel>(Device device)
+        TestHelper.Run<AsReadOnlyInvalidStateTest>(t, tPixel, device);
+    }
+
+    private readonly struct AsReadOnlyInvalidStateTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? textureType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
             using ReadWriteTexture3D<T, TPixel> texture = device.Get().AllocateReadWriteTexture3D<T, TPixel>(32, 32, 2);
 
-            _ = texture.AsReadOnly();
-
-            Assert.Fail();
+            _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+            {
+                _ = texture.AsReadOnly();
+            });
         }
-
-        TestHelper.Run(Test<Rgba32, float4>, t, tPixel, device);
     }
 }

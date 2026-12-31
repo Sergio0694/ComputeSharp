@@ -1,6 +1,7 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="MSTest.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <PublishAot Condition="'$(COMPUTESHARP_TESTS_PUBLISH_AOT)' == 'true'">true</PublishAot>
   </PropertyGroup>
 
   <!-- Add a defined constant for D3D12MA, same as in the main test project -->
@@ -10,7 +11,6 @@
 
   <ItemGroup>
     <PackageReference Include="AutoConstructor" PrivateAssets="all" />
-    <PackageReference Include="MSTest" />
     <PackageReference Include="TerraFX.Interop.Windows" />
   </ItemGroup>
 

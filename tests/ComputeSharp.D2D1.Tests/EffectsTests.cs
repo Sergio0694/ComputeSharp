@@ -1,5 +1,5 @@
+using System;
 using System.IO;
-using System.Reflection;
 using ComputeSharp.D2D1.Interop;
 using ComputeSharp.D2D1.Tests.Effects;
 using ComputeSharp.D2D1.Tests.Helpers;
@@ -64,8 +64,8 @@ public class EffectsTests
     [DataRow(80, 2, "City")]
     public void BokehBlur(int radius, int numberOfComponents, string filename)
     {
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
-        string temporaryPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "temp");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
+        string temporaryPath = Path.Combine(AppContext.BaseDirectory, "temp");
         string sourcePath = Path.Combine(assetsPath, Path.ChangeExtension(filename, "png"));
         string destinationPath = Path.Combine(temporaryPath, Path.ChangeExtension($"{filename}_{radius}_{numberOfComponents}", "png"));
 

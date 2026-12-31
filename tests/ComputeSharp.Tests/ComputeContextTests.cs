@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using CommunityToolkit.HighPerformance;
 using ComputeSharp.Tests.Attributes;
@@ -39,7 +38,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32))]
     public void Clear_ReadWriteBuffer(Device device, Type type)
     {
-        static void Test<T>(Device device)
+        TestHelper.Run<ClearReadWriteBufferTest>(type, device);
+    }
+
+    private readonly struct ClearReadWriteBufferTest : IUnmanagedTypeTest
+    {
+        public static void Run<T>(Device device)
             where T : unmanaged
         {
             T[] array = new T[128];
@@ -57,11 +61,9 @@ public partial class ComputeContextTests
 
             foreach (byte value in array.AsSpan().AsBytes())
             {
-                Assert.AreEqual(value, 0);
+                Assert.AreEqual(0, value);
             }
         }
-
-        TestHelper.Run(Test<int>, type, device);
     }
 
     [CombinatorialTestMethod]
@@ -87,7 +89,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32))]
     public void Clear_ReadWriteTexture2D(Device device, Type type)
     {
-        static void Test<T>(Device device)
+        TestHelper.Run<ClearReadWriteTexture2DTest>(type, device);
+    }
+
+    private readonly struct ClearReadWriteTexture2DTest : IUnmanagedTypeTest
+    {
+        public static void Run<T>(Device device)
             where T : unmanaged
         {
             if (!device.Get().IsReadWriteTexture2DSupportedForType<T>())
@@ -110,11 +117,9 @@ public partial class ComputeContextTests
 
             foreach (byte value in array.AsSpan().AsBytes())
             {
-                Assert.AreEqual(value, 0);
+                Assert.AreEqual(0, value);
             }
         }
-
-        TestHelper.Run(Test<int>, type, device);
     }
 
     [CombinatorialTestMethod]
@@ -140,7 +145,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32))]
     public void Clear_ReadWriteTexture3D(Device device, Type type)
     {
-        static void Test<T>(Device device)
+        TestHelper.Run<ClearReadWriteTexture3DTest>(type, device);
+    }
+
+    private readonly struct ClearReadWriteTexture3DTest : IUnmanagedTypeTest
+    {
+        public static void Run<T>(Device device)
             where T : unmanaged
         {
             if (!device.Get().IsReadWriteTexture3DSupportedForType<T>())
@@ -163,11 +173,9 @@ public partial class ComputeContextTests
 
             foreach (byte value in array.AsSpan().AsBytes())
             {
-                Assert.AreEqual(value, 0);
+                Assert.AreEqual(0, value);
             }
         }
-
-        TestHelper.Run(Test<int>, type, device);
     }
 
     [CombinatorialTestMethod]
@@ -181,7 +189,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32), typeof(Float2))]
     public void Clear_ReadWriteTexture2D_WithPixel(Device device, Type cpuType, Type gpuType)
     {
-        static void Test<T, TPixel>(Device device)
+        TestHelper.Run<ClearReadWriteTexture2DWithPixelTest>(cpuType, gpuType, device);
+    }
+
+    private readonly struct ClearReadWriteTexture2DWithPixelTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? resourceType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
@@ -205,11 +218,9 @@ public partial class ComputeContextTests
 
             foreach (byte value in array.AsSpan().AsBytes())
             {
-                Assert.AreEqual(value, 0);
+                Assert.AreEqual(0, value);
             }
         }
-
-        TestHelper.Run(Test<Bgra32, Float4>, cpuType, gpuType, device);
     }
 
     [CombinatorialTestMethod]
@@ -223,7 +234,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32), typeof(Float2))]
     public void Clear_ReadWriteTexture3D_WithPixel(Device device, Type cpuType, Type gpuType)
     {
-        static void Test<T, TPixel>(Device device)
+        TestHelper.Run<ClearReadWriteTexture3DWithPixelTest>(cpuType, gpuType, device);
+    }
+
+    private readonly struct ClearReadWriteTexture3DWithPixelTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? resourceType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
@@ -247,11 +263,9 @@ public partial class ComputeContextTests
 
             foreach (byte value in array.AsSpan().AsBytes())
             {
-                Assert.AreEqual(value, 0);
+                Assert.AreEqual(0, value);
             }
         }
-
-        TestHelper.Run(Test<Bgra32, Float4>, cpuType, gpuType, device);
     }
 
     [CombinatorialTestMethod]
@@ -265,7 +279,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32), typeof(Float2))]
     public void Clear_ReadWriteTexture2D_WithPixel_AsNormalizedTexture(Device device, Type cpuType, Type gpuType)
     {
-        static void Test<T, TPixel>(Device device)
+        TestHelper.Run<ClearReadWriteTexture2DAsNormalizedTextureTest>(cpuType, gpuType, device);
+    }
+
+    private readonly struct ClearReadWriteTexture2DAsNormalizedTextureTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? resourceType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
@@ -289,11 +308,9 @@ public partial class ComputeContextTests
 
             foreach (byte value in array.AsSpan().AsBytes())
             {
-                Assert.AreEqual(value, 0);
+                Assert.AreEqual(0, value);
             }
         }
-
-        TestHelper.Run(Test<Bgra32, Float4>, cpuType, gpuType, device);
     }
 
     [CombinatorialTestMethod]
@@ -307,7 +324,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32), typeof(Float2))]
     public void Clear_ReadWriteTexture3D_WithPixel_AsNormalizedTexture(Device device, Type cpuType, Type gpuType)
     {
-        static void Test<T, TPixel>(Device device)
+        TestHelper.Run<ClearReadWriteTexture3DAsNormalizedTextureTest>(cpuType, gpuType, device);
+    }
+
+    private readonly struct ClearReadWriteTexture3DAsNormalizedTextureTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? resourceType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
@@ -331,11 +353,9 @@ public partial class ComputeContextTests
 
             foreach (byte value in array.AsSpan().AsBytes())
             {
-                Assert.AreEqual(value, 0);
+                Assert.AreEqual(0, value);
             }
         }
-
-        TestHelper.Run(Test<Bgra32, Float4>, cpuType, gpuType, device);
     }
 
     /// <summary>
@@ -395,7 +415,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32), typeof(Float2))]
     public void Fill_ReadWriteTexture2D_WithPixel(Device device, Type cpuType, Type gpuType)
     {
-        static void Test<T, TPixel>(Device device)
+        TestHelper.Run<FillReadWriteTexture2DWithPixelTest>(cpuType, gpuType, device);
+    }
+
+    private readonly struct FillReadWriteTexture2DWithPixelTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? resourceType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
@@ -420,8 +445,6 @@ public partial class ComputeContextTests
                 Assert.AreEqual(value, color);
             }
         }
-
-        TestHelper.Run(Test<Bgra32, Float4>, cpuType, gpuType, device);
     }
 
     [CombinatorialTestMethod]
@@ -435,7 +458,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32), typeof(Float2))]
     public void Fill_ReadWriteTexture3D_WithPixel(Device device, Type cpuType, Type gpuType)
     {
-        static void Test<T, TPixel>(Device device)
+        TestHelper.Run<FillReadWriteTexture3DWithPixelTest>(cpuType, gpuType, device);
+    }
+
+    private readonly struct FillReadWriteTexture3DWithPixelTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? resourceType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
@@ -460,8 +488,6 @@ public partial class ComputeContextTests
                 Assert.AreEqual(value, color);
             }
         }
-
-        TestHelper.Run(Test<Bgra32, Float4>, cpuType, gpuType, device);
     }
 
     [CombinatorialTestMethod]
@@ -475,7 +501,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32), typeof(Float2))]
     public void Fill_ReadWriteTexture2D_WithPixel_AsNormalizedTexture(Device device, Type cpuType, Type gpuType)
     {
-        static void Test<T, TPixel>(Device device)
+        TestHelper.Run<FillReadWriteTexture2DAsNormalizedTextureTest>(cpuType, gpuType, device);
+    }
+
+    private readonly struct FillReadWriteTexture2DAsNormalizedTextureTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? resourceType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
@@ -490,7 +521,7 @@ public partial class ComputeContextTests
 
             using (ComputeContext context = device.Get().CreateComputeContext())
             {
-                context.Fill((IReadWriteNormalizedTexture2D<TPixel>)texture, color.ToPixel());
+                context.Fill(texture, color.ToPixel());
             }
 
             T[,] result = texture.ToArray();
@@ -500,8 +531,6 @@ public partial class ComputeContextTests
                 Assert.AreEqual(value, color);
             }
         }
-
-        TestHelper.Run(Test<Bgra32, Float4>, cpuType, gpuType, device);
     }
 
     [CombinatorialTestMethod]
@@ -515,7 +544,12 @@ public partial class ComputeContextTests
     [Data(typeof(Rg32), typeof(Float2))]
     public void Fill_ReadWriteTexture3D_WithPixel_AsNormalizedTexture(Device device, Type cpuType, Type gpuType)
     {
-        static void Test<T, TPixel>(Device device)
+        TestHelper.Run<FillReadWriteTexture3DAsNormalizedTextureTest>(cpuType, gpuType, device);
+    }
+
+    private readonly struct FillReadWriteTexture3DAsNormalizedTextureTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? resourceType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
@@ -530,7 +564,7 @@ public partial class ComputeContextTests
 
             using (ComputeContext context = device.Get().CreateComputeContext())
             {
-                context.Fill((IReadWriteNormalizedTexture3D<TPixel>)texture, color.ToPixel());
+                context.Fill(texture, color.ToPixel());
             }
 
             T[,,] result = texture.ToArray();
@@ -540,8 +574,6 @@ public partial class ComputeContextTests
                 Assert.AreEqual(value, color);
             }
         }
-
-        TestHelper.Run(Test<Bgra32, Float4>, cpuType, gpuType, device);
     }
 
     [CombinatorialTestMethod]
@@ -587,10 +619,10 @@ public partial class ComputeContextTests
 
         foreach (Rgba32 pixel in result)
         {
-            Assert.AreEqual(pixel.R, 56);
-            Assert.AreEqual(pixel.G, 112);
-            Assert.AreEqual(pixel.B, 168);
-            Assert.AreEqual(pixel.A, 224);
+            Assert.AreEqual(56, pixel.R);
+            Assert.AreEqual(112, pixel.G);
+            Assert.AreEqual(168, pixel.B);
+            Assert.AreEqual(224, pixel.A);
         }
     }
 
@@ -632,10 +664,10 @@ public partial class ComputeContextTests
 
             foreach (Rgba32 pixel in result)
             {
-                Assert.AreEqual(pixel.R, 56);
-                Assert.AreEqual(pixel.G, 112);
-                Assert.AreEqual(pixel.B, 168);
-                Assert.AreEqual(pixel.A, 224);
+                Assert.AreEqual(56, pixel.R);
+                Assert.AreEqual(112, pixel.G);
+                Assert.AreEqual(168, pixel.B);
+                Assert.AreEqual(224, pixel.A);
             }
         }
     }
@@ -714,10 +746,10 @@ public partial class ComputeContextTests
 
                 foreach (Rgba32 pixel in result)
                 {
-                    Assert.AreEqual(pixel.R, 56);
-                    Assert.AreEqual(pixel.G, 112);
-                    Assert.AreEqual(pixel.B, 168);
-                    Assert.AreEqual(pixel.A, 224);
+                    Assert.AreEqual(56, pixel.R);
+                    Assert.AreEqual(112, pixel.G);
+                    Assert.AreEqual(168, pixel.B);
+                    Assert.AreEqual(224, pixel.A);
                 }
             }
         }
@@ -892,8 +924,8 @@ public partial class ComputeContextTests
     {
         _ = device.Get();
 
-        string imagingPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
+        string imagingPath = Path.Combine(AppContext.BaseDirectory, "Imaging");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
 
         Image sampled = Image.LoadAsRgba32(Path.Combine(assetsPath, "CityAfter1024x1024Sampling.png"));
 
@@ -920,8 +952,8 @@ public partial class ComputeContextTests
     {
         _ = device.Get();
 
-        string imagingPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
+        string imagingPath = Path.Combine(AppContext.BaseDirectory, "Imaging");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
 
         Image sampled = Image.LoadAsRgba32(Path.Combine(assetsPath, "CityAfter1024x1024Sampling.png"));
 
@@ -946,8 +978,8 @@ public partial class ComputeContextTests
     {
         _ = device.Get();
 
-        string imagingPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
+        string imagingPath = Path.Combine(AppContext.BaseDirectory, "Imaging");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
 
         Image sampled1 = Image.LoadAsRgba32(Path.Combine(assetsPath, "CityAfter1024x1024Sampling.png"));
         Image sampled2 = Image.LoadAsRgba32(Path.Combine(assetsPath, "CityAfter1024x1024SamplingInverted.png"));
@@ -992,7 +1024,7 @@ public partial class ComputeContextTests
     {
         _ = device.Get();
 
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
         string originalPath = Path.Combine(assetsPath, "CityWith1920x1280Resizing.png");
         string sampledPath = Path.Combine(assetsPath, "CityAfter1024x1024SamplingFrom1920x1080.png");
 
@@ -1042,7 +1074,7 @@ public partial class ComputeContextTests
     {
         _ = device.Get();
 
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
         string originalPath = Path.Combine(assetsPath, "CityWith1920x1280Resizing.png");
         string sampledPath = Path.Combine(assetsPath, "CityAfter1024x1024SamplingFrom1920x1080.png");
 
@@ -1084,8 +1116,8 @@ public partial class ComputeContextTests
     {
         _ = device.Get();
 
-        string imagingPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
+        string imagingPath = Path.Combine(AppContext.BaseDirectory, "Imaging");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
 
         Image sampled = Image.LoadAsRgba32(Path.Combine(assetsPath, "CityAfter1024x1024SamplingAndDashing.png"));
 
@@ -1119,7 +1151,7 @@ public partial class ComputeContextTests
     {
         _ = device.Get();
 
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
         string originalPath = Path.Combine(assetsPath, "CityWith1920x1280Resizing.png");
         string sampledPath = Path.Combine(assetsPath, "CityAfter1024x1024SamplingFrom1920x1080AndDashing.png");
 
@@ -1166,122 +1198,133 @@ public partial class ComputeContextTests
 
     [CombinatorialTestMethod]
     [AllDevices]
-    [ExpectedException(typeof(InvalidOperationException), AllowDerivedTypes = false)]
     public void Barrier_WithoutPreviousDispatches_ThrowsException(Device device)
     {
-        using ReadWriteBuffer<int> buffer = device.Get().AllocateReadWriteBuffer<int>(64);
+        GraphicsDevice graphicsDevice = device.Get();
 
-        using (ComputeContext context = device.Get().CreateComputeContext())
+        using ReadWriteBuffer<int> buffer = graphicsDevice.AllocateReadWriteBuffer<int>(64);
+
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
         {
-            context.Barrier(buffer);
-        }
+            using ComputeContext context = graphicsDevice.CreateComputeContext();
 
-        Assert.Fail();
+            context.Barrier(buffer);
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
-    [ExpectedException(typeof(InvalidOperationException), AllowDerivedTypes = false)]
     public void For_AfterDispose_ThrowsException(Device device)
     {
-        using ReadWriteBuffer<int> buffer = device.Get().AllocateReadWriteBuffer<int>(128);
+        GraphicsDevice graphicsDevice = device.Get();
 
-        ComputeContext context = device.Get().CreateComputeContext();
+        using ReadWriteBuffer<int> buffer = graphicsDevice.AllocateReadWriteBuffer<int>(128);
 
-        context.Dispose();
-        context.For(512, new OffsetComputeShader(buffer, 0));
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            ComputeContext context = graphicsDevice.CreateComputeContext();
 
-        Assert.Fail();
+            context.Dispose();
+            context.For(512, new OffsetComputeShader(buffer, 0));
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
-    [ExpectedException(typeof(InvalidOperationException), AllowDerivedTypes = false)]
     public async Task For_AfterDisposeAsync_ThrowsException(Device device)
     {
-        using ReadWriteBuffer<int> buffer = device.Get().AllocateReadWriteBuffer<int>(128);
+        GraphicsDevice graphicsDevice = device.Get();
 
-        ComputeContext context = device.Get().CreateComputeContext();
+        using ReadWriteBuffer<int> buffer = graphicsDevice.AllocateReadWriteBuffer<int>(128);
 
-        await context.DisposeAsync();
+        _ = await Assert.ThrowsExactlyAsync<InvalidOperationException>(async () =>
+        {
+            ComputeContext context = graphicsDevice.CreateComputeContext();
 
-        context.For(512, new OffsetComputeShader(buffer, 0));
+            await context.DisposeAsync();
 
-        Assert.Fail();
+            context.For(512, new OffsetComputeShader(buffer, 0));
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(InvalidOperationException), AllowDerivedTypes = false)]
     public void DefaultContext_GetGraphicsDevice_ThrowsException()
     {
-        _ = default(ComputeContext).GraphicsDevice;
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            _ = default(ComputeContext).GraphicsDevice;
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
-    [ExpectedException(typeof(InvalidOperationException), AllowDerivedTypes = false)]
     public void DefaultContext_Barrier_ThrowsException(Device device)
     {
         using ReadWriteBuffer<int> buffer = device.Get().AllocateReadWriteBuffer<int>(64);
 
-        using ComputeContext context = default;
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            using ComputeContext context = default;
 
-        context.Barrier(buffer);
-
-        Assert.Fail();
+            context.Barrier(buffer);
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
-    [ExpectedException(typeof(InvalidOperationException), AllowDerivedTypes = false)]
     public void DefaultContext_Clear_ThrowsException(Device device)
     {
         using ReadWriteBuffer<int> buffer = device.Get().AllocateReadWriteBuffer<int>(64);
 
-        using ComputeContext context = default;
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            using ComputeContext context = default;
 
-        context.Clear(buffer);
-
-        Assert.Fail();
+            context.Clear(buffer);
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(InvalidOperationException), AllowDerivedTypes = false)]
     public void DefaultContext_For_ThrowsException()
     {
-        using ComputeContext context = default;
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            using ComputeContext context = default;
 
-        context.For(32, 1, 1, default(OffsetComputeShader));
-
-        Assert.Fail();
+            context.For(32, 1, 1, default(OffsetComputeShader));
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
-    [ExpectedException(typeof(InvalidOperationException), AllowDerivedTypes = false)]
     public void DefaultContext_ForEach_ThrowsException(Device device)
     {
         using ReadWriteTexture2D<Rgba32, float4> texture = device.Get().AllocateReadWriteTexture2D<Rgba32, float4>(128, 128);
 
-        using ComputeContext context = default;
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            using ComputeContext context = default;
 
-        context.ForEach(texture, default(ColorPixelShader));
-
-        Assert.Fail();
+            context.ForEach(texture, default(ColorPixelShader));
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(InvalidOperationException), AllowDerivedTypes = false)]
     public void DefaultContext_Dispose_ThrowsException()
     {
-        using ComputeContext context = default;
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            using ComputeContext context = default;
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(InvalidOperationException), AllowDerivedTypes = false)]
     public async Task DefaultContext_DisposeAsync_ThrowsException()
     {
-        await using ComputeContext context = default;
+        _ = await Assert.ThrowsExactlyAsync<InvalidOperationException>(async () =>
+        {
+            await using ComputeContext context = default;
+        });
     }
 
     [AutoConstructor]

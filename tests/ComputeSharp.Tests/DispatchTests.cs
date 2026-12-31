@@ -45,14 +45,16 @@ public partial class DispatchTests
     [Data(8, 8, 0)]
     [Data(8, -3, 16)]
     [Data(-1, -1, -1)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void Verify_ThreadIds_OutOfRange(Device device, int x, int y, int z)
     {
-        using ReadWriteTexture3D<int4> buffer = device.Get().AllocateReadWriteTexture3D<int4>(50, 50, 50);
+        GraphicsDevice graphicsDevice = device.Get();
 
-        device.Get().For(x, y, z, new ThreadIdsShader(buffer));
+        using ReadWriteTexture3D<int4> buffer = graphicsDevice.AllocateReadWriteTexture3D<int4>(50, 50, 50);
 
-        Assert.Fail();
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            graphicsDevice.For(x, y, z, new ThreadIdsShader(buffer));
+        });
     }
 
     [AutoConstructor]
@@ -245,12 +247,12 @@ public partial class DispatchTests
 
         int[] data = buffer.ToArray();
 
-        Assert.AreEqual(data[0], 11 * 22 * 3);
-        Assert.AreEqual(data[1], 11);
-        Assert.AreEqual(data[2], 22);
-        Assert.AreEqual(data[3], 3);
-        Assert.AreEqual(data[4], 11 + 22);
-        Assert.AreEqual(data[5], 11 + 22 + 3);
+        Assert.AreEqual(11 * 22 * 3, data[0]);
+        Assert.AreEqual(11, data[1]);
+        Assert.AreEqual(22, data[2]);
+        Assert.AreEqual(3, data[3]);
+        Assert.AreEqual(11 + 22, data[4]);
+        Assert.AreEqual(11 + 22 + 3, data[5]);
     }
 
     [AutoConstructor]
@@ -289,8 +291,8 @@ public partial class DispatchTests
 
                 Assert.AreEqual((float)pixel.R / 255, (float)x / texture.Width, 0.1f);
                 Assert.AreEqual((float)pixel.G / 255, (float)y / texture.Height, 0.1f);
-                Assert.AreEqual(pixel.B, 255);
-                Assert.AreEqual(pixel.A, 255);
+                Assert.AreEqual(255, pixel.B);
+                Assert.AreEqual(255, pixel.A);
             }
         }
     }

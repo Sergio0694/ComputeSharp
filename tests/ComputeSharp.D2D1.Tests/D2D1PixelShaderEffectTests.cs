@@ -18,56 +18,69 @@ namespace ComputeSharp.D2D1.Tests;
 public partial class D2D1PixelShaderEffectTests
 {
     [TestMethod]
-    [ExpectedException(typeof(ArgumentNullException), AllowDerivedTypes = false)]
     public unsafe void RegisterForD2D1Factory1_NullD2D1Factory1()
     {
-        D2D1PixelShaderEffect.RegisterForD2D1Factory1<InvertEffect>(null, out _);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            D2D1PixelShaderEffect.RegisterForD2D1Factory1<InvertEffect>(null, out _);
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(ArgumentNullException), AllowDerivedTypes = false)]
     public unsafe void RegisterForD2D1Factory1_WithTransformMapperFactory_NullD2D1Factory1()
     {
-        D2D1PixelShaderEffect.RegisterForD2D1Factory1<PixelateEffect>(null, out _);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            D2D1PixelShaderEffect.RegisterForD2D1Factory1<PixelateEffect>(null, out _);
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(ArgumentNullException), AllowDerivedTypes = false)]
     public unsafe void CreateFromD2D1DeviceContext_NullD2D1DeviceContext()
     {
-        D2D1PixelShaderEffect.CreateFromD2D1DeviceContext<InvertEffect>(null, (void**)1);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            D2D1PixelShaderEffect.CreateFromD2D1DeviceContext<InvertEffect>(null, (void**)1);
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(ArgumentNullException), AllowDerivedTypes = false)]
     public unsafe void CreateFromD2D1DeviceContext_NullD2D1Effect()
     {
-        D2D1PixelShaderEffect.CreateFromD2D1DeviceContext<InvertEffect>((void*)1, null);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            D2D1PixelShaderEffect.CreateFromD2D1DeviceContext<InvertEffect>((void*)1, null);
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(ArgumentNullException), AllowDerivedTypes = false)]
     public unsafe void SetConstantBufferForD2D1Effect_NullD2D1Effect()
     {
-        D2D1PixelShaderEffect.SetConstantBufferForD2D1Effect<InvertEffect>(null, default);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            D2D1PixelShaderEffect.SetConstantBufferForD2D1Effect<InvertEffect>(null, default);
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(ArgumentNullException), AllowDerivedTypes = false)]
     public unsafe void SetResourceTextureManagerForD2D1Effect_NullD2D1Effect()
     {
-        D2D1PixelShaderEffect.SetResourceTextureManagerForD2D1Effect(null, (void*)1, 0);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            D2D1PixelShaderEffect.SetResourceTextureManagerForD2D1Effect(null, (void*)1, 0);
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(ArgumentNullException), AllowDerivedTypes = false)]
     public unsafe void SetResourceTextureManagerForD2D1Effect_NullD2D1ResourceTextureManager()
     {
-        D2D1PixelShaderEffect.SetResourceTextureManagerForD2D1Effect((void*)1, (void*)null, 0);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            D2D1PixelShaderEffect.SetResourceTextureManagerForD2D1Effect((void*)1, (void*)null, 0);
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(ArgumentNullException), AllowDerivedTypes = false)]
     public unsafe void SetResourceTextureManagerForD2D1Effect_RCW_NullD2D1Effect()
     {
         D2D1ResourceTextureManager resourceTextureManager = new(
@@ -77,32 +90,40 @@ public partial class D2D1PixelShaderEffectTests
             filter: D2D1Filter.MinLinearMagMipPoint,
             extendModes: [D2D1ExtendMode.Clamp]);
 
-        D2D1PixelShaderEffect.SetResourceTextureManagerForD2D1Effect(null, resourceTextureManager, 0);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            D2D1PixelShaderEffect.SetResourceTextureManagerForD2D1Effect(null, resourceTextureManager, 0);
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(ArgumentNullException), AllowDerivedTypes = false)]
     public unsafe void SetResourceTextureManagerForD2D1Effect_RCW_NullD2D1ResourceTextureManager()
     {
-        D2D1PixelShaderEffect.SetResourceTextureManagerForD2D1Effect((void*)1, (D2D1ResourceTextureManager)null!, 0);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            D2D1PixelShaderEffect.SetResourceTextureManagerForD2D1Effect((void*)1, (D2D1ResourceTextureManager)null!, 0);
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(ArgumentNullException), AllowDerivedTypes = false)]
     public unsafe void SetTransformMapperForD2D1Effect_RCW_NullD2D1Effect()
     {
-        D2D1PixelShaderEffect.SetTransformMapperForD2D1Effect(null, (void*)1);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            D2D1PixelShaderEffect.SetTransformMapperForD2D1Effect(null, (void*)1);
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(ArgumentNullException), AllowDerivedTypes = false)]
     public unsafe void SetTransformMapperForD2D1Effect_RCW_NullD2D1ResourceTextureManager()
     {
-        D2D1PixelShaderEffect.SetTransformMapperForD2D1Effect((void*)1, (D2D1DrawTransformMapper<NullConstantBufferShader>)null!);
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+        {
+            D2D1PixelShaderEffect.SetTransformMapperForD2D1Effect((void*)1, (D2D1DrawTransformMapper<NullConstantBufferShader>)null!);
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(Win32Exception))]
     public unsafe void NullConstantBuffer_DrawImageFails()
     {
         using ComPtr<ID2D1Factory2> d2D1Factory2 = D2D1Helper.CreateD2D1Factory2();
@@ -117,7 +138,10 @@ public partial class D2D1PixelShaderEffectTests
 
         using ComPtr<ID2D1Bitmap> d2D1BitmapTarget = D2D1Helper.CreateD2D1BitmapAndSetAsTarget(d2D1DeviceContext.Get(), 128, 128);
 
-        D2D1Helper.DrawEffect(d2D1DeviceContext.Get(), d2D1Effect.Get());
+        _ = Assert.ThrowsExactly<Win32Exception>(() =>
+        {
+            D2D1Helper.DrawEffect(d2D1DeviceContext.Get(), d2D1Effect.Get());
+        });
     }
 
     [D2DInputCount(0)]
@@ -235,10 +259,10 @@ public partial class D2D1PixelShaderEffectTests
     [TestMethod]
     public unsafe void DefaultEffectMetadata_MatchesValue()
     {
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithDefaultEffectDisplayName>(), null);
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithDefaultEffectDisplayName>(), null);
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithDefaultEffectDisplayName>(), null);
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithDefaultEffectDisplayName>(), null);
+        Assert.AreEqual(null, D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithDefaultEffectDisplayName>());
+        Assert.AreEqual(null, D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithDefaultEffectDisplayName>());
+        Assert.AreEqual(null, D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithDefaultEffectDisplayName>());
+        Assert.AreEqual(null, D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithDefaultEffectDisplayName>());
     }
 
     [D2DInputCount(0)]
@@ -254,10 +278,10 @@ public partial class D2D1PixelShaderEffectTests
     [TestMethod]
     public unsafe void ExplicitEffectMetadata1_MatchesValue()
     {
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithExplicitEffectDisplayName1>(), "Fancy blur");
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectDescription<ShaderWithExplicitEffectDisplayName1>(), null);
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectCategory<ShaderWithExplicitEffectDisplayName1>(), null);
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectAuthor<ShaderWithExplicitEffectDisplayName1>(), null);
+        Assert.AreEqual("Fancy blur", D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithExplicitEffectDisplayName1>());
+        Assert.AreEqual(null, D2D1PixelShaderEffect.GetEffectDescription<ShaderWithExplicitEffectDisplayName1>());
+        Assert.AreEqual(null, D2D1PixelShaderEffect.GetEffectCategory<ShaderWithExplicitEffectDisplayName1>());
+        Assert.AreEqual(null, D2D1PixelShaderEffect.GetEffectAuthor<ShaderWithExplicitEffectDisplayName1>());
     }
 
     [D2DInputCount(0)]
@@ -274,10 +298,10 @@ public partial class D2D1PixelShaderEffectTests
     [TestMethod]
     public unsafe void ExplicitEffectMetadata2_MatchesValue()
     {
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithExplicitEffectDisplayName2>(), "Fancy&quot;&lt;");
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectDescription<ShaderWithExplicitEffectDisplayName2>(), "A test effect with some custom metadata");
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectCategory<ShaderWithExplicitEffectDisplayName2>(), "Test effects!");
-        Assert.AreEqual(D2D1PixelShaderEffect.GetEffectAuthor<ShaderWithExplicitEffectDisplayName2>(), "Bob Ross");
+        Assert.AreEqual("Fancy&quot;&lt;", D2D1PixelShaderEffect.GetEffectDisplayName<ShaderWithExplicitEffectDisplayName2>());
+        Assert.AreEqual("A test effect with some custom metadata", D2D1PixelShaderEffect.GetEffectDescription<ShaderWithExplicitEffectDisplayName2>());
+        Assert.AreEqual("Test effects!", D2D1PixelShaderEffect.GetEffectCategory<ShaderWithExplicitEffectDisplayName2>());
+        Assert.AreEqual("Bob Ross", D2D1PixelShaderEffect.GetEffectAuthor<ShaderWithExplicitEffectDisplayName2>());
     }
 
     [D2DInputCount(0)]

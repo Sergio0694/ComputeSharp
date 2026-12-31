@@ -23,16 +23,16 @@ public partial class Texture3DTests
         using Texture3D<float> texture = device.Get().AllocateTexture3D<float>(textureType, 64, 64, 12, allocationMode);
 
         Assert.IsNotNull(texture);
-        Assert.AreEqual(texture.Width, 64);
-        Assert.AreEqual(texture.Height, 64);
-        Assert.AreEqual(texture.Depth, 12);
+        Assert.AreEqual(64, texture.Width);
+        Assert.AreEqual(64, texture.Height);
+        Assert.AreEqual(12, texture.Depth);
         Assert.AreSame(texture.GraphicsDevice, device.Get());
 
         if (allocationMode == AllocationMode.Clear)
         {
             foreach (float x in texture.ToArray())
             {
-                Assert.AreEqual(x, 0f);
+                Assert.AreEqual(0f, x);
             }
         }
     }
@@ -47,10 +47,14 @@ public partial class Texture3DTests
     [Data(-14, -53, 4)]
     [Data(12, 12, -1)]
     [Data(2, 4, ushort.MaxValue + 1)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void Allocate_Uninitialized_Fail(Device device, Type textureType, int width, int height, int depth)
     {
-        using Texture3D<float> texture = device.Get().AllocateTexture3D<float>(textureType, width, height, depth);
+        GraphicsDevice graphicsDevice = device.Get();
+
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            using Texture3D<float> texture = graphicsDevice.AllocateTexture3D<float>(textureType, width, height, depth);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -95,14 +99,16 @@ public partial class Texture3DTests
     [AllDevices]
     [Resource(typeof(ReadOnlyTexture3D<>))]
     [Resource(typeof(ReadWriteTexture3D<>))]
-    [ExpectedException(typeof(ObjectDisposedException))]
     public void UsageAfterDispose(Device device, Type textureType)
     {
         using Texture3D<float> texture = device.Get().AllocateTexture3D<float>(textureType, 10, 10, 4);
 
         texture.Dispose();
 
-        _ = texture.ToArray();
+        _ = Assert.ThrowsExactly<ObjectDisposedException>(() =>
+        {
+            _ = texture.ToArray();
+        });
     }
 
     [CombinatorialTestMethod]
@@ -155,12 +161,14 @@ public partial class Texture3DTests
     [Data(12, 10, 6, 20, 20, 10)]
     [Data(80, 20, 0, 40, 20, 1)]
     [Data(0, 80, 0, 40, 20, 1)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void GetData_RangeToArray_Fail(Device device, Type textureType, int x, int y, int z, int width, int height, int depth)
     {
         using Texture3D<float> texture = device.Get().AllocateTexture3D<float>(textureType, 64, 64, 8);
 
-        _ = texture.ToArray(x, y, z, width, height, depth);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            _ = texture.ToArray(x, y, z, width, height, depth);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -220,7 +228,6 @@ public partial class Texture3DTests
     [Data(12, 20, 0, 60, 20, 3)]
     [Data(80, 20, 2, 40, 20, 1)]
     [Data(0, 80, 2, 40, 20, 1)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void GetData_RangeToVoid_Fail(Device device, Type textureType, int x, int y, int z, int width, int height, int depth)
     {
         float[] array = Enumerable.Range(0, 64 * 64 * 3).Select(static i => (float)i).ToArray();
@@ -229,7 +236,10 @@ public partial class Texture3DTests
 
         float[] result = new float[array.Length];
 
-        texture.CopyTo(result, x, y, z, width, height, depth);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            texture.CopyTo(result, x, y, z, width, height, depth);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -347,7 +357,6 @@ public partial class Texture3DTests
     [Data(512, 512, 3, 512, 512, 3, 0, 0, 0, -1, 0, 0, 128, 128, 1)]
     [Data(512, 512, 3, 512, 512, 3, 0, 0, 0, 0, -1, 0, 128, 128, 1)]
     [Data(512, 512, 3, 512, 512, 3, 0, 0, 0, 0, 0, -1, 128, 128, 1)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void CopyTo_TextureToVoid_Fail(
         Device device,
         Type sourceType,
@@ -371,7 +380,10 @@ public partial class Texture3DTests
         using Texture3D<float> source = device.Get().AllocateTexture3D<float>(sourceType, sourceWidth, sourceHeight, sourceDepth);
         using Texture3D<float> destination = device.Get().AllocateTexture3D<float>(destinationType, destinationWidth, destinationHeight, destinationDepth, AllocationMode.Clear);
 
-        source.CopyTo(destination, sourceOffsetX, sourceOffsetY, sourceOffsetZ, destinationOffsetX, destinationOffsetY, destinationOffsetZ, copyWidth, copyHeight, copyDepth);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            source.CopyTo(destination, sourceOffsetX, sourceOffsetY, sourceOffsetZ, destinationOffsetX, destinationOffsetY, destinationOffsetZ, copyWidth, copyHeight, copyDepth);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -488,7 +500,6 @@ public partial class Texture3DTests
     [Data(512, 512, 3, 512, 512, 3, 0, 0, 0, -1, 0, 0, 128, 128, 1)]
     [Data(512, 512, 3, 512, 512, 3, 0, 0, 0, 0, -1, 0, 128, 128, 1)]
     [Data(512, 512, 3, 512, 512, 3, 0, 0, 0, 0, 0, -1, 128, 128, 1)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void CopyFrom_TextureToVoid_Fail(
         Device device,
         Type sourceType,
@@ -512,7 +523,10 @@ public partial class Texture3DTests
         using Texture3D<float> source = device.Get().AllocateTexture3D<float>(sourceType, sourceWidth, sourceHeight, sourceDepth);
         using Texture3D<float> destination = device.Get().AllocateTexture3D<float>(destinationType, destinationWidth, destinationHeight, destinationDepth, AllocationMode.Clear);
 
-        destination.CopyFrom(source, sourceOffsetX, sourceOffsetY, sourceOffsetZ, destinationOffsetX, destinationOffsetY, destinationOffsetZ, copyWidth, copyHeight, copyDepth);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            destination.CopyFrom(source, sourceOffsetX, sourceOffsetY, sourceOffsetZ, destinationOffsetX, destinationOffsetY, destinationOffsetZ, copyWidth, copyHeight, copyDepth);
+        });
     }
 
     [CombinatorialTestMethod]

@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="MSTest.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
@@ -6,9 +6,18 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Platforms>x64;ARM64</Platforms>
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
-    <PublishProfile>win-$(Platform).pubxml</PublishProfile>
     <UseWinUI>true</UseWinUI>
-    <EnableMsixTooling>true</EnableMsixTooling>
+    <PublishAot Condition="'$(COMPUTESHARP_TESTS_PUBLISH_AOT)' == 'true'">true</PublishAot>
+
+    <!-- The test app is unpackaged and self contained, so it can be run directly, without having to be deployed first -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+
+    <!--
+      MSTest's WinUI platform services aren't trim safe yet ('FileOperations.LoadAssembly' produces an IL2026 warning).
+      This is still reported, it just doesn't fail the NativeAOT publish. See the workaround target below as well.
+    -->
+    <WarningsNotAsErrors Condition="'$(PublishAot)' == 'true'">$(WarningsNotAsErrors);IL2026</WarningsNotAsErrors>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -46,26 +55,16 @@
       <Link>Assets\Shaders\TerracedHills.png</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="Assets\SplashScreen.scale-200.png" />
-    <Content Include="Assets\LockScreenLogo.scale-200.png" />
-    <Content Include="Assets\Square150x150Logo.scale-200.png" />
-    <Content Include="Assets\Square44x44Logo.scale-200.png" />
-    <Content Include="Assets\Square44x44Logo.targetsize-24_altform-unplated.png" />
-    <Content Include="Assets\StoreLogo.png" />
-    <Content Include="Assets\Wide310x150Logo.scale-200.png" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="AutoConstructor" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" ExcludeAssets="build" />
-    <PackageReference Include="MSTest" />
     <PackageReference Include="TerraFX.Interop.Windows" />
 
     <!--
-      Same as in 'ComputeSharp.SwapChain.WinUI': this test app is packaged and framework dependent, so it needs
-      the Windows App SDK runtime package for the MSIX framework dependency. It does not reference any of the
-      WinUI packages itself (it only gets Win2D through 'ComputeSharp.D2D1.WinUI'), so the components the runtime
-      package expects are referenced explicitly here as well.
+      This test app is self contained, so it needs the Windows App SDK runtime package to deploy the runtime next to it.
+      It does not reference any of the WinUI packages itself (it only gets Win2D through 'ComputeSharp.D2D1.WinUI'), so
+      the components the runtime package expects are referenced explicitly here as well.
     -->
     <PackageReference Include="Microsoft.WindowsAppSDK.InteractiveExperiences" />
     <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" />
@@ -81,27 +80,13 @@
     <ProjectReference Include="..\..\src\ComputeSharp.D2D1\ComputeSharp.D2D1.csproj" />
   </ItemGroup>
 
-  <!-- Mark the project as a test project -->
-  <ItemGroup>
-    <ProjectCapability Include="TestContainer" />
-  </ItemGroup>
-
-  <!-- 
-    Defining the "Msix" ProjectCapability here allows the Single-project MSIX Packaging
-    Tools extension to be activated for this project even if the Windows App SDK Nuget
-    package has not yet been restored.
-  -->
-  <ItemGroup Condition="'$(DisableMsixProjectCapabilityAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
-    <ProjectCapability Include="Msix" />
-  </ItemGroup>
-
-  <!-- 
-    Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution 
-    Explorer "Package and Publish" context menu entry to be enabled for this project even if 
-    the Windows App SDK Nuget package has not yet been restored.
-  -->
-  <PropertyGroup Condition="'$(DisableHasPackageAndPublishMenuAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
-    <HasPackageAndPublishMenu>true</HasPackageAndPublishMenu>
-  </PropertyGroup>
   <Import Project="..\..\samples\ComputeSharp.SwapChain.Shaders.D2D1\ComputeSharp.SwapChain.Shaders.D2D1.projitems" Label="Shared" />
+
+  <!--
+    Workaround for https://github.com/microsoft/testfx/issues/12791 (fixed in MSTest 5.0): with NativeAOT, the
+    WinUI platform services still check that the test assembly exists on disk, even though they don't load it.
+  -->
+  <Target Name="_CopyTestAssemblyToPublishDirectory" AfterTargets="Publish" Condition="'$(PublishAot)' == 'true'">
+    <Copy SourceFiles="$(IntermediateOutputPath)$(TargetName).dll" DestinationFolder="$(PublishDir)" />
+  </Target>
 </Project>

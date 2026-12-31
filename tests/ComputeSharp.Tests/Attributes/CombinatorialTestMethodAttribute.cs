@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using ComputeSharp.Tests.Extensions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -16,7 +17,8 @@ namespace ComputeSharp.Tests.Attributes;
 /// <see cref="ResourceAttribute"/> or <see cref="DataAttribute"/>, not other existing MSTest attributes.
 /// </remarks>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
-public sealed class CombinatorialTestMethodAttribute : TestMethodAttribute, ITestDataSource
+public sealed class CombinatorialTestMethodAttribute([CallerFilePath] string callerFilePath = "", [CallerLineNumber] int callerLineNumber = -1)
+    : TestMethodAttribute(callerFilePath, callerLineNumber), ITestDataSource
 {
     /// <inheritdoc/>
     IEnumerable<object?[]> ITestDataSource.GetData(MethodInfo methodInfo)
@@ -25,7 +27,7 @@ public sealed class CombinatorialTestMethodAttribute : TestMethodAttribute, ITes
 
         if (methodInfo.GetCustomAttribute<AllDevicesAttribute>() is not null)
         {
-            devices = (Device[])Enum.GetValues(typeof(Device));
+            devices = Enum.GetValues<Device>();
         }
         else if (methodInfo.GetCustomAttributes<DeviceAttribute>().ToArray() is { Length: > 0 } values)
         {

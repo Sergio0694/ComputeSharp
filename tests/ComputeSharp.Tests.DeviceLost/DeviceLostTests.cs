@@ -34,7 +34,7 @@ public class DeviceLostTests
             Assert.IsNotNull(args[0].Sender);
             Assert.IsNotNull(args[0].Args);
             Assert.AreSame(args[0].Sender, graphicsDevice);
-            Assert.AreEqual(args[0].Args.Reason, DeviceLostReason.DeviceRemoved);
+            Assert.AreEqual(DeviceLostReason.DeviceRemoved, args[0].Args.Reason);
 
             // Trying to remove the device again does nothing
             GraphicsDeviceHelper.RemoveDevice(graphicsDevice);
@@ -55,113 +55,132 @@ public class DeviceLostTests
     [Resource(typeof(ConstantBuffer<>))]
     [Resource(typeof(ReadOnlyBuffer<>))]
     [Resource(typeof(ReadWriteBuffer<>))]
-    [ExpectedException(typeof(InvalidOperationException))]
     public async Task DeviceLost_AllocateBuffer(Device device, Type bufferType)
     {
         using GraphicsDevice graphicsDevice = device.Get();
 
         await GraphicsDeviceHelper.RemoveDeviceAsync(graphicsDevice);
 
-        using Resources.Buffer<float> _ = graphicsDevice.AllocateBuffer<float>(bufferType, 128);
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            using Resources.Buffer<float> _ = graphicsDevice.AllocateBuffer<float>(bufferType, 128);
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
     [Resource(typeof(ReadOnlyTexture2D<>))]
     [Resource(typeof(ReadWriteTexture2D<>))]
-    [ExpectedException(typeof(InvalidOperationException))]
     public async Task DeviceLost_AllocateTexture2D(Device device, Type textureType)
     {
         using GraphicsDevice graphicsDevice = device.Get();
 
         await GraphicsDeviceHelper.RemoveDeviceAsync(graphicsDevice);
 
-        using Resources.Texture2D<float> _ = graphicsDevice.AllocateTexture2D<float>(textureType, 128, 128);
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            using Resources.Texture2D<float> _ = graphicsDevice.AllocateTexture2D<float>(textureType, 128, 128);
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
     [Resource(typeof(ReadOnlyTexture3D<>))]
     [Resource(typeof(ReadWriteTexture3D<>))]
-    [ExpectedException(typeof(InvalidOperationException))]
     public async Task DeviceLost_AllocateTexture3D(Device device, Type textureType)
     {
         using GraphicsDevice graphicsDevice = device.Get();
 
         await GraphicsDeviceHelper.RemoveDeviceAsync(graphicsDevice);
 
-        using Resources.Texture3D<float> _ = graphicsDevice.AllocateTexture3D<float>(textureType, 128, 128, 3);
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            using Resources.Texture3D<float> _ = graphicsDevice.AllocateTexture3D<float>(textureType, 128, 128, 3);
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
-    [ExpectedException(typeof(InvalidOperationException))]
     public async Task DeviceLost_IsDoublePrecisionSupportAvailable(Device device)
     {
         using GraphicsDevice graphicsDevice = device.Get();
 
         await GraphicsDeviceHelper.RemoveDeviceAsync(graphicsDevice);
 
-        _ = graphicsDevice.IsDoublePrecisionSupportAvailable();
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            _ = graphicsDevice.IsDoublePrecisionSupportAvailable();
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
-    [ExpectedException(typeof(InvalidOperationException))]
     public async Task DeviceLost_IsReadOnlyTexture2DSupportedForType(Device device)
     {
         using GraphicsDevice graphicsDevice = device.Get();
 
         await GraphicsDeviceHelper.RemoveDeviceAsync(graphicsDevice);
 
-        _ = graphicsDevice.IsReadOnlyTexture2DSupportedForType<float>();
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            _ = graphicsDevice.IsReadOnlyTexture2DSupportedForType<float>();
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
-    [ExpectedException(typeof(InvalidOperationException))]
     public async Task DeviceLost_IsReadWriteTexture2DSupportedForType(Device device)
     {
         using GraphicsDevice graphicsDevice = device.Get();
 
         await GraphicsDeviceHelper.RemoveDeviceAsync(graphicsDevice);
 
-        _ = graphicsDevice.IsReadWriteTexture2DSupportedForType<float>();
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            _ = graphicsDevice.IsReadWriteTexture2DSupportedForType<float>();
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
-    [ExpectedException(typeof(InvalidOperationException))]
     public async Task DeviceLost_IsReadOnlyTexture3DSupportedForType(Device device)
     {
         using GraphicsDevice graphicsDevice = device.Get();
 
         await GraphicsDeviceHelper.RemoveDeviceAsync(graphicsDevice);
 
-        _ = graphicsDevice.IsReadOnlyTexture3DSupportedForType<float>();
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            _ = graphicsDevice.IsReadOnlyTexture3DSupportedForType<float>();
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
-    [ExpectedException(typeof(InvalidOperationException))]
     public async Task DeviceLost_IsReadWriteTexture3DSupportedForType(Device device)
     {
         using GraphicsDevice graphicsDevice = device.Get();
 
         await GraphicsDeviceHelper.RemoveDeviceAsync(graphicsDevice);
 
-        _ = graphicsDevice.IsReadWriteTexture3DSupportedForType<float>();
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            _ = graphicsDevice.IsReadWriteTexture3DSupportedForType<float>();
+        });
     }
 
     [CombinatorialTestMethod]
     [AllDevices]
-    [ExpectedException(typeof(InvalidOperationException))]
     public async Task DeviceLost_CreateComputeContext(Device device)
     {
         using GraphicsDevice graphicsDevice = device.Get();
 
         await GraphicsDeviceHelper.RemoveDeviceAsync(graphicsDevice);
 
-        using ComputeContext _ = graphicsDevice.CreateComputeContext();
+        // Note: 'ComputeContext' is a ref struct, so the block body also prevents it from having to be returned
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        {
+            using ComputeContext _ = graphicsDevice.CreateComputeContext();
+        });
     }
 }

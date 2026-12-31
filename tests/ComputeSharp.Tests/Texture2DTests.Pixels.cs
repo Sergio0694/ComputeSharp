@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Reflection;
 using ComputeSharp.Resources;
 using ComputeSharp.Tests.Attributes;
 using ComputeSharp.Tests.Extensions;
@@ -24,15 +23,20 @@ partial class Texture2DTests
     [Data(typeof(Rgba64), typeof(float4))]
     public void Allocate_Uninitialized_Pixel_Ok(Device device, Type textureType, Type t, Type tPixel)
     {
-        static void Test<T, TPixel>(Device device, Type textureType)
+        TestHelper.Run<AllocateUninitializedPixelTest>(t, tPixel, device, textureType);
+    }
+
+    private readonly struct AllocateUninitializedPixelTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? textureType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
-            using Texture2D<T> texture = device.Get().AllocateTexture2D<T, TPixel>(textureType, 128, 128);
+            using Texture2D<T> texture = device.Get().AllocateTexture2D<T, TPixel>(textureType!, 128, 128);
 
             Assert.IsNotNull(texture);
-            Assert.AreEqual(texture.Width, 128);
-            Assert.AreEqual(texture.Height, 128);
+            Assert.AreEqual(128, texture.Width);
+            Assert.AreEqual(128, texture.Height);
             Assert.AreSame(texture.GraphicsDevice, device.Get());
 
             if (textureType == typeof(ReadOnlyTexture2D<,>))
@@ -44,8 +48,6 @@ partial class Texture2DTests
                 Assert.IsTrue(texture is ReadWriteTexture2D<T, TPixel>);
             }
         }
-
-        TestHelper.Run(Test<Rgba32, float4>, t, tPixel, device, textureType);
     }
 
     [CombinatorialTestMethod]
@@ -54,8 +56,8 @@ partial class Texture2DTests
     {
         _ = device.Get();
 
-        string imagingPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
+        string imagingPath = Path.Combine(AppContext.BaseDirectory, "Imaging");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
 
         Image sampled = Image.LoadAsRgba32(Path.Combine(assetsPath, "CityAfter1024x1024Sampling.png"));
 
@@ -89,8 +91,8 @@ partial class Texture2DTests
     {
         _ = device.Get();
 
-        string imagingPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Imaging");
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
+        string imagingPath = Path.Combine(AppContext.BaseDirectory, "Imaging");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
 
         Image sampled = Image.LoadAsRgba32(Path.Combine(assetsPath, "CityAfter1024x1024Sampling.png"));
 
@@ -128,7 +130,12 @@ partial class Texture2DTests
     [Data(typeof(Rgba64), typeof(float4))]
     public void AsReadOnly_MultipleCalls_SameInstance(Device device, Type t, Type tPixel)
     {
-        static void Test<T, TPixel>(Device device)
+        TestHelper.Run<AsReadOnlyMultipleCallsTest>(t, tPixel, device);
+    }
+
+    private readonly struct AsReadOnlyMultipleCallsTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? textureType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
@@ -149,8 +156,6 @@ partial class Texture2DTests
 
             context.Transition(texture, ResourceState.ReadWrite);
         }
-
-        TestHelper.Run(Test<Rgba32, float4>, t, tPixel, device);
     }
 
     [CombinatorialTestMethod]
@@ -162,20 +167,23 @@ partial class Texture2DTests
     [Data(typeof(Rg32), typeof(float2))]
     [Data(typeof(Rgba32), typeof(float4))]
     [Data(typeof(Rgba64), typeof(float4))]
-    [ExpectedException(typeof(InvalidOperationException))]
     public void AsReadOnly_InvalidState_ThrowInvalidOperationException(Device device, Type t, Type tPixel)
     {
-        static void Test<T, TPixel>(Device device)
+        TestHelper.Run<AsReadOnlyInvalidStateTest>(t, tPixel, device);
+    }
+
+    private readonly struct AsReadOnlyInvalidStateTest : IPixelTypeTest
+    {
+        public static void Run<T, TPixel>(Device device, Type? textureType)
             where T : unmanaged, IPixel<T, TPixel>
             where TPixel : unmanaged
         {
             using ReadWriteTexture2D<T, TPixel> texture = device.Get().AllocateReadWriteTexture2D<T, TPixel>(64, 64);
 
-            _ = texture.AsReadOnly();
-
-            Assert.Fail();
+            _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+            {
+                _ = texture.AsReadOnly();
+            });
         }
-
-        TestHelper.Run(Test<Rgba32, float4>, t, tPixel, device);
     }
 }

@@ -53,7 +53,6 @@ public partial class DeviceDisposalTests
 
     [CombinatorialTestMethod]
     [AllDevices]
-    [ExpectedException(typeof(ObjectDisposedException))]
     public unsafe void DeviceDisposal_InteropServicesThrowsObjectDisposedException(Device device)
     {
         using ComPtr<ID3D12Device> d3D12Device = default;
@@ -62,7 +61,10 @@ public partial class DeviceDisposalTests
 
         graphicsDevice.Dispose();
 
-        InteropServices.GetID3D12Device(graphicsDevice, Windows.__uuidof<ID3D12Device>(), (void**)d3D12Device.GetAddressOf());
+        _ = Assert.ThrowsExactly<ObjectDisposedException>(() =>
+        {
+            InteropServices.GetID3D12Device(graphicsDevice, Windows.__uuidof<ID3D12Device>(), (void**)d3D12Device.GetAddressOf());
+        });
     }
 
     [CombinatorialTestMethod]

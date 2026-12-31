@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
+    <PublishAot Condition="'$(COMPUTESHARP_TESTS_PUBLISH_AOT)' == 'true'">true</PublishAot>
   </PropertyGroup>
 
   <ItemGroup>

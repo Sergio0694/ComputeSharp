@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using ComputeSharp.D2D1.Descriptors;
 using ComputeSharp.D2D1.Interop;
@@ -34,8 +33,8 @@ internal static class D2D1TestRunner
         float threshold = 0.00001f)
         where T : unmanaged, ID2D1PixelShader, ID2D1PixelShaderDescriptor<T>
     {
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
-        string temporaryPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "temp");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
+        string temporaryPath = Path.Combine(AppContext.BaseDirectory, "temp");
 
         _ = Directory.CreateDirectory(temporaryPath);
 
@@ -75,8 +74,8 @@ internal static class D2D1TestRunner
         params (int Index, D2D1ResourceTextureManager ResourceTextureManager)[] resourceTextures)
         where T : unmanaged, ID2D1PixelShader, ID2D1PixelShaderDescriptor<T>
     {
-        string assetsPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Assets");
-        string temporaryPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "temp");
+        string assetsPath = Path.Combine(AppContext.BaseDirectory, "Assets");
+        string temporaryPath = Path.Combine(AppContext.BaseDirectory, "temp");
 
         _ = Directory.CreateDirectory(temporaryPath);
 

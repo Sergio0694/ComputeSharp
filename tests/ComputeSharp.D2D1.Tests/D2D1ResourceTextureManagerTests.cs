@@ -1,7 +1,6 @@
 using System;
 using System.ComponentModel;
 using System.IO;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Threading;
@@ -140,7 +139,6 @@ public partial class D2D1ResourceTextureManagerTests
     }
 
     [TestMethod]
-    [ExpectedException(typeof(Win32Exception))]
     public unsafe void SingleThreadedFactory_AssigningRCWManagerFails()
     {
         using ComPtr<ID2D1Factory2> d2D1Factory2 = D2D1Helper.CreateD2D1Factory2(singleThreaded: true);
@@ -162,7 +160,10 @@ public partial class D2D1ResourceTextureManagerTests
 
         D2D1PixelShaderEffect.CreateFromD2D1DeviceContext<DummyShaderWithResourceTexture>(d2D1DeviceContext.Get(), (void**)d2D1Effect.GetAddressOf());
 
-        D2D1PixelShaderEffect.SetResourceTextureManagerForD2D1Effect(d2D1Effect.Get(), resourceTextureManager, 0);
+        _ = Assert.ThrowsExactly<Win32Exception>(() =>
+        {
+            D2D1PixelShaderEffect.SetResourceTextureManagerForD2D1Effect(d2D1Effect.Get(), resourceTextureManager, 0);
+        });
     }
 
     [D2DInputCount(0)]
@@ -202,7 +203,7 @@ public partial class D2D1ResourceTextureManagerTests
 
         D2D1PixelShaderEffect.SetResourceTextureManagerForD2D1Effect(d2D1Effect.Get(), resourceTextureManager.Get(), 0);
 
-        string assemblyPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
+        string assemblyPath = AppContext.BaseDirectory;
         string expectedPath = Path.Combine(assemblyPath, "Assets", "Landscape.png");
 
         Image expected = Image.LoadAsRgba32(expectedPath);
@@ -254,7 +255,7 @@ public partial class D2D1ResourceTextureManagerTests
 
         D2D1ResourceTextureManager.Create((void**)resourceTextureManager.GetAddressOf());
 
-        string assemblyPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
+        string assemblyPath = AppContext.BaseDirectory;
         string expectedPath = Path.Combine(assemblyPath, "Assets", "Landscape.png");
 
         Image expected = Image.LoadAsRgba32(expectedPath);
@@ -309,7 +310,7 @@ public partial class D2D1ResourceTextureManagerTests
 
         D2D1PixelShaderEffect.SetConstantBufferForD2D1Effect(d2D1Effect.Get(), default(IndexFrom2DResourceTextureShader));
 
-        string assemblyPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
+        string assemblyPath = AppContext.BaseDirectory;
         string expectedPath = Path.Combine(assemblyPath, "Assets", "Landscape.png");
 
         Image expected = Image.LoadAsRgba32(expectedPath);
@@ -356,7 +357,7 @@ public partial class D2D1ResourceTextureManagerTests
 
         D2D1PixelShaderEffect.RegisterForD2D1Factory1<IndexFrom2DResourceTextureShader>(d2D1Factory2.Get(), out _);
 
-        string assemblyPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
+        string assemblyPath = AppContext.BaseDirectory;
         string wallpaper0Path = Path.Combine(assemblyPath, "Assets", "Wallpaper0.png");
         string wallpaper1Path = Path.Combine(assemblyPath, "Assets", "Wallpaper1.png");
 
@@ -459,7 +460,7 @@ public partial class D2D1ResourceTextureManagerTests
 
         D2D1PixelShaderEffect.CreateFromD2D1DeviceContext<IndexFrom3DResourceTextureShader>(d2D1DeviceContext.Get(), (void**)d2D1Effect.GetAddressOf());
 
-        string assemblyPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
+        string assemblyPath = AppContext.BaseDirectory;
         string expectedPath = Path.Combine(assemblyPath, "Assets", "WallpapersStack.png");
 
         Image expected = Image.LoadAsRgba32(expectedPath);
@@ -881,7 +882,6 @@ public partial class D2D1ResourceTextureManagerTests
     }
 
     [TestMethod]
-    [ExpectedException(typeof(Win32Exception))]
     public unsafe void NullResourceTexture_DrawImageFails()
     {
         using ComPtr<ID2D1Factory2> d2D1Factory2 = D2D1Helper.CreateD2D1Factory2();
@@ -898,7 +898,10 @@ public partial class D2D1ResourceTextureManagerTests
 
         using ComPtr<ID2D1Bitmap> d2D1BitmapTarget = D2D1Helper.CreateD2D1BitmapAndSetAsTarget(d2D1DeviceContext.Get(), 128, 128);
 
-        D2D1Helper.DrawEffect(d2D1DeviceContext.Get(), d2D1Effect.Get());
+        _ = Assert.ThrowsExactly<Win32Exception>(() =>
+        {
+            D2D1Helper.DrawEffect(d2D1DeviceContext.Get(), d2D1Effect.Get());
+        });
     }
 
     [D2DInputCount(0)]

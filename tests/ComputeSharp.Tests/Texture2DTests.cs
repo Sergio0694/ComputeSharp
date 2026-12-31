@@ -22,15 +22,15 @@ public partial class Texture2DTests
         using Texture2D<float> texture = device.Get().AllocateTexture2D<float>(textureType, 128, 128, allocationMode);
 
         Assert.IsNotNull(texture);
-        Assert.AreEqual(texture.Width, 128);
-        Assert.AreEqual(texture.Height, 128);
+        Assert.AreEqual(128, texture.Width);
+        Assert.AreEqual(128, texture.Height);
         Assert.AreSame(texture.GraphicsDevice, device.Get());
 
         if (allocationMode == AllocationMode.Clear)
         {
             foreach (float x in texture.ToArray())
             {
-                Assert.AreEqual(x, 0f);
+                Assert.AreEqual(0f, x);
             }
         }
     }
@@ -43,10 +43,14 @@ public partial class Texture2DTests
     [Data(128, -1)]
     [Data(0, -4314)]
     [Data(-14, -53)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void Allocate_Uninitialized_Fail(Device device, Type textureType, int width, int height)
     {
-        using Texture2D<float> texture = device.Get().AllocateTexture2D<float>(textureType, width, height);
+        GraphicsDevice graphicsDevice = device.Get();
+
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            using Texture2D<float> texture = graphicsDevice.AllocateTexture2D<float>(textureType, width, height);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -60,8 +64,8 @@ public partial class Texture2DTests
         using Texture2D<float> texture = device.Get().AllocateTexture2D(textureType, data, 128, 128);
 
         Assert.IsNotNull(texture);
-        Assert.AreEqual(texture.Width, 128);
-        Assert.AreEqual(texture.Height, 128);
+        Assert.AreEqual(128, texture.Width);
+        Assert.AreEqual(128, texture.Height);
         Assert.AreSame(texture.GraphicsDevice, device.Get());
 
         float[,] result = texture.ToArray();
@@ -75,14 +79,16 @@ public partial class Texture2DTests
     [AllDevices]
     [Resource(typeof(ReadOnlyTexture2D<>))]
     [Resource(typeof(ReadWriteTexture2D<>))]
-    [ExpectedException(typeof(ObjectDisposedException))]
     public void UsageAfterDispose(Device device, Type textureType)
     {
         using Texture2D<float> texture = device.Get().AllocateTexture2D<float>(textureType, 10, 10);
 
         texture.Dispose();
 
-        _ = texture.ToArray();
+        _ = Assert.ThrowsExactly<ObjectDisposedException>(() =>
+        {
+            _ = texture.ToArray();
+        });
     }
 
     [CombinatorialTestMethod]
@@ -127,12 +133,14 @@ public partial class Texture2DTests
     [Data(12, 20, 60, 20)]
     [Data(80, 20, 40, 20)]
     [Data(0, 80, 40, 20)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void GetData_RangeToArray_Fail(Device device, Type textureType, int x, int y, int width, int height)
     {
         using Texture2D<float> texture = device.Get().AllocateTexture2D<float>(textureType, 64, 64);
 
-        _ = texture.ToArray(x, y, width, height);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            _ = texture.ToArray(x, y, width, height);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -176,7 +184,6 @@ public partial class Texture2DTests
     [Data(12, 20, 60, 20)]
     [Data(80, 20, 40, 20)]
     [Data(0, 80, 40, 20)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void GetData_RangeToVoid_Fail(Device device, Type textureType, int x, int y, int width, int height)
     {
         float[] array = Enumerable.Range(0, 4096).Select(static i => (float)i).ToArray();
@@ -185,7 +192,10 @@ public partial class Texture2DTests
 
         float[] result = new float[4096];
 
-        texture.CopyTo(result, x, y, width, height);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            texture.CopyTo(result, x, y, width, height);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -277,7 +287,6 @@ public partial class Texture2DTests
     [Data(512, 512, 512, 512, 0, -1, 0, 0, 128, 128)]
     [Data(512, 512, 512, 512, 0, 0, -1, 0, 128, 128)]
     [Data(512, 512, 512, 512, 0, 0, 0, -1, 128, 128)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void CopyTo_TextureToVoid_Fail(
         Device device,
         Type sourceType,
@@ -296,7 +305,10 @@ public partial class Texture2DTests
         using Texture2D<float> source = device.Get().AllocateTexture2D<float>(sourceType, sourceWidth, sourceHeight);
         using Texture2D<float> destination = device.Get().AllocateTexture2D<float>(destinationType, destinationWidth, destinationHeight, AllocationMode.Clear);
 
-        source.CopyTo(destination, sourceOffsetX, sourceOffsetY, destinationOffsetX, destinationOffsetY, copyWidth, copyHeight);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            source.CopyTo(destination, sourceOffsetX, sourceOffsetY, destinationOffsetX, destinationOffsetY, copyWidth, copyHeight);
+        });
     }
 
     [CombinatorialTestMethod]
@@ -388,7 +400,6 @@ public partial class Texture2DTests
     [Data(512, 512, 512, 512, 0, -1, 0, 0, 128, 128)]
     [Data(512, 512, 512, 512, 0, 0, -1, 0, 128, 128)]
     [Data(512, 512, 512, 512, 0, 0, 0, -1, 128, 128)]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void CopyFrom_TextureToVoid_Fail(
         Device device,
         Type sourceType,
@@ -407,7 +418,10 @@ public partial class Texture2DTests
         using Texture2D<float> source = device.Get().AllocateTexture2D<float>(sourceType, sourceWidth, sourceHeight);
         using Texture2D<float> destination = device.Get().AllocateTexture2D<float>(destinationType, destinationWidth, destinationHeight, AllocationMode.Clear);
 
-        destination.CopyFrom(source, sourceOffsetX, sourceOffsetY, destinationOffsetX, destinationOffsetY, copyWidth, copyHeight);
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            destination.CopyFrom(source, sourceOffsetX, sourceOffsetY, destinationOffsetX, destinationOffsetY, copyWidth, copyHeight);
+        });
     }
 
     [CombinatorialTestMethod]

@@ -49,9 +49,9 @@
 
   <!--
     Enable all AOT warnings from CsWinRT, including for built-in types, and additional trim/AOT warnings that
-    might be noisy. Test projects are excluded, as they are never published with trimming or AOT enabled.
+    might be noisy. This also applies to test projects, as they all have to support NativeAOT as well.
   -->
-  <PropertyGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0-windows')) AND !$(IsTestProject)">
+  <PropertyGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0-windows'))">
     <CsWinRTAotWarningLevel>3</CsWinRTAotWarningLevel>
   </PropertyGroup>
 

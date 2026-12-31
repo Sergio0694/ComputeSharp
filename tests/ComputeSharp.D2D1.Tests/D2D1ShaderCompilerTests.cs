@@ -163,7 +163,6 @@ public partial class D2D1ShaderCompilerTests
     }
 
     [TestMethod]
-    [ExpectedException(typeof(FxcCompilationException))]
     public void CompileInvertEffectWithInvalidEntryPoint()
     {
         const string source = """
@@ -180,17 +179,17 @@ public partial class D2D1ShaderCompilerTests
             }
             """;
 
-        _ = D2D1ShaderCompiler.Compile(
-            source.AsSpan(),
-            "Execute".AsSpan(),
-            D2D1ShaderProfile.PixelShader40Level93,
-            D2D1CompileOptions.Default);
-
-        Assert.Fail();
+        _ = Assert.ThrowsExactly<FxcCompilationException>(() =>
+        {
+            _ = D2D1ShaderCompiler.Compile(
+                source.AsSpan(),
+                "Execute".AsSpan(),
+                D2D1ShaderProfile.PixelShader40Level93,
+                D2D1CompileOptions.Default);
+        });
     }
 
     [TestMethod]
-    [ExpectedException(typeof(FxcCompilationException))]
     public void CompileInvertEffectWithErrors()
     {
         const string source = """
@@ -207,13 +206,14 @@ public partial class D2D1ShaderCompilerTests
             }
             """;
 
-        _ = D2D1ShaderCompiler.Compile(
-            source.AsSpan(),
-            "PSMain".AsSpan(),
-            D2D1ShaderProfile.PixelShader40Level93,
-            D2D1CompileOptions.Default);
-
-        Assert.Fail();
+        _ = Assert.ThrowsExactly<FxcCompilationException>(() =>
+        {
+            _ = D2D1ShaderCompiler.Compile(
+                source.AsSpan(),
+                "PSMain".AsSpan(),
+                D2D1ShaderProfile.PixelShader40Level93,
+                D2D1CompileOptions.Default);
+        });
     }
 
     [TestMethod]
@@ -265,7 +265,6 @@ public partial class D2D1ShaderCompilerTests
     }
 
     [TestMethod]
-    [ExpectedException(typeof(FxcCompilationException))]
     public void CompileShaderWithWarning()
     {
         const string source = """
@@ -281,13 +280,14 @@ public partial class D2D1ShaderCompilerTests
             }
             """;
 
-        _ = D2D1ShaderCompiler.Compile(
-            source.AsSpan(),
-            "Execute".AsSpan(),
-            D2D1ShaderProfile.PixelShader40,
-            D2D1CompileOptions.Default);
-
-        Assert.Fail();
+        _ = Assert.ThrowsExactly<FxcCompilationException>(() =>
+        {
+            _ = D2D1ShaderCompiler.Compile(
+                source.AsSpan(),
+                "Execute".AsSpan(),
+                D2D1ShaderProfile.PixelShader40,
+                D2D1CompileOptions.Default);
+        });
     }
 
     // See https://github.com/Sergio0694/ComputeSharp/issues/647
