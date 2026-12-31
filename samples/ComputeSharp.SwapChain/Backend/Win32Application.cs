@@ -80,7 +80,7 @@ internal sealed unsafe class Win32Application(delegate*<IReadWriteNormalizedText
         // Get the underlying ID3D12Device in use
         fixed (ID3D12Device** d3D12Device = this.d3D12Device)
         {
-            _ = InteropServices.TryGetID3D12Device(GraphicsDevice.GetDefault(), Windows.__uuidof<ID3D12Device>(), (void**)d3D12Device);
+            InteropServices.TryGetID3D12Device(GraphicsDevice.GetDefault(), Windows.__uuidof<ID3D12Device>(), (void**)d3D12Device).Assert();
         }
 
         // Create the direct command queue to use
@@ -92,20 +92,20 @@ internal sealed unsafe class Win32Application(delegate*<IReadWriteNormalizedText
             d3D12CommandQueueDesc.Flags = D3D12_COMMAND_QUEUE_FLAGS.D3D12_COMMAND_QUEUE_FLAG_NONE;
             d3D12CommandQueueDesc.NodeMask = 0;
 
-            _ = this.d3D12Device.Get()->CreateCommandQueue(
+            this.d3D12Device.Get()->CreateCommandQueue(
                 &d3D12CommandQueueDesc,
                 Windows.__uuidof<ID3D12CommandQueue>(),
-                (void**)d3D12CommandQueue);
+                (void**)d3D12CommandQueue).Assert();
         }
 
         // Create the direct fence
         fixed (ID3D12Fence** d3D12Fence = this.d3D12Fence)
         {
-            _ = this.d3D12Device.Get()->CreateFence(
+            this.d3D12Device.Get()->CreateFence(
                 0,
                 D3D12_FENCE_FLAGS.D3D12_FENCE_FLAG_NONE,
                 Windows.__uuidof<ID3D12Fence>(),
-                (void**)d3D12Fence);
+                (void**)d3D12Fence).Assert();
         }
 
         // Create the swap chain to display frames
@@ -113,7 +113,16 @@ internal sealed unsafe class Win32Application(delegate*<IReadWriteNormalizedText
         {
             using ComPtr<IDXGIFactory2> dxgiFactory2 = default;
 
-            _ = DirectX.CreateDXGIFactory2(DXGI.DXGI_CREATE_FACTORY_DEBUG, Windows.__uuidof<IDXGIFactory2>(), (void**)dxgiFactory2.GetAddressOf());
+            // The debug factory can only be created if the DXGI debug layer is installed, which
+            // is not the case on all systems (eg. CI runners), so only request it in Debug builds.
+            DirectX.CreateDXGIFactory2(
+#if DEBUG
+                DXGI.DXGI_CREATE_FACTORY_DEBUG,
+#else
+                0,
+#endif
+                Windows.__uuidof<IDXGIFactory2>(),
+                (void**)dxgiFactory2.GetAddressOf()).Assert();
 
             DXGI_SWAP_CHAIN_DESC1 dxgiSwapChainDesc1 = default;
             dxgiSwapChainDesc1.AlphaMode = DXGI_ALPHA_MODE.DXGI_ALPHA_MODE_IGNORE;
@@ -127,38 +136,38 @@ internal sealed unsafe class Win32Application(delegate*<IReadWriteNormalizedText
             dxgiSwapChainDesc1.Stereo = 0;
             dxgiSwapChainDesc1.SwapEffect = DXGI_SWAP_EFFECT.DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
 
-            _ = dxgiFactory2.Get()->CreateSwapChainForHwnd(
+            dxgiFactory2.Get()->CreateSwapChainForHwnd(
                 (IUnknown*)this.d3D12CommandQueue.Get(),
                 hwnd,
                 &dxgiSwapChainDesc1,
                 null,
                 null,
-                dxgiSwapChain1);
+                dxgiSwapChain1).Assert();
         }
 
         // Create the command allocator to use
         fixed (ID3D12CommandAllocator** d3D12CommandAllocator = this.d3D12CommandAllocator)
         {
-            _ = this.d3D12Device.Get()->CreateCommandAllocator(
+            this.d3D12Device.Get()->CreateCommandAllocator(
                 D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_DIRECT,
                 Windows.__uuidof<ID3D12CommandAllocator>(),
-                (void**)d3D12CommandAllocator);
+                (void**)d3D12CommandAllocator).Assert();
         }
 
         // Create the reusable command list to copy data to the back buffers
         fixed (ID3D12GraphicsCommandList** d3D12GraphicsCommandList = this.d3D12GraphicsCommandList)
         {
-            _ = this.d3D12Device.Get()->CreateCommandList(
+            this.d3D12Device.Get()->CreateCommandList(
                 0,
                 D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_DIRECT,
                 this.d3D12CommandAllocator,
                 null,
                 Windows.__uuidof<ID3D12GraphicsCommandList>(),
-                (void**)d3D12GraphicsCommandList);
+                (void**)d3D12GraphicsCommandList).Assert();
         }
 
         // Close the command list to prepare it for future use
-        _ = this.d3D12GraphicsCommandList.Get()->Close();
+        this.d3D12GraphicsCommandList.Get()->Close().Assert();
     }
 
     /// <summary>
@@ -174,10 +183,10 @@ internal sealed unsafe class Win32Application(delegate*<IReadWriteNormalizedText
     /// </summary>
     private void ApplyResize()
     {
-        _ = this.d3D12CommandQueue.Get()->Signal(this.d3D12Fence.Get(), this.nextD3D12FenceValue);
+        this.d3D12CommandQueue.Get()->Signal(this.d3D12Fence.Get(), this.nextD3D12FenceValue).Assert();
 
         // Wait for the fence again to ensure there are no pending operations
-        _ = this.d3D12Fence.Get()->SetEventOnCompletion(this.nextD3D12FenceValue, default);
+        this.d3D12Fence.Get()->SetEventOnCompletion(this.nextD3D12FenceValue, default).Assert();
 
         this.nextD3D12FenceValue++;
 
@@ -186,12 +195,12 @@ internal sealed unsafe class Win32Application(delegate*<IReadWriteNormalizedText
         this.d3D12Resource1.Dispose();
 
         // Resize the swap chain buffers
-        _ = this.dxgiSwapChain1.Get()->ResizeBuffers(0, 0, 0, DXGI_FORMAT.DXGI_FORMAT_UNKNOWN, 0);
+        this.dxgiSwapChain1.Get()->ResizeBuffers(0, 0, 0, DXGI_FORMAT.DXGI_FORMAT_UNKNOWN, 0).Assert();
 
         // Get the index of the initial back buffer
         using (ComPtr<IDXGISwapChain3> dxgiSwapChain3 = default)
         {
-            _ = this.dxgiSwapChain1.CopyTo(dxgiSwapChain3.GetAddressOf());
+            this.dxgiSwapChain1.CopyTo(dxgiSwapChain3.GetAddressOf()).Assert();
 
             this.currentBufferIndex = dxgiSwapChain3.Get()->GetCurrentBackBufferIndex();
         }
@@ -200,8 +209,8 @@ internal sealed unsafe class Win32Application(delegate*<IReadWriteNormalizedText
         fixed (ID3D12Resource** d3D12Resource0 = this.d3D12Resource0)
         fixed (ID3D12Resource** d3D12Resource1 = this.d3D12Resource1)
         {
-            _ = this.dxgiSwapChain1.Get()->GetBuffer(0, Windows.__uuidof<ID3D12Resource>(), (void**)d3D12Resource0);
-            _ = this.dxgiSwapChain1.Get()->GetBuffer(1, Windows.__uuidof<ID3D12Resource>(), (void**)d3D12Resource1);
+            this.dxgiSwapChain1.Get()->GetBuffer(0, Windows.__uuidof<ID3D12Resource>(), (void**)d3D12Resource0).Assert();
+            this.dxgiSwapChain1.Get()->GetBuffer(1, Windows.__uuidof<ID3D12Resource>(), (void**)d3D12Resource1).Assert();
         }
 
         this.texture?.Dispose();
@@ -233,7 +242,7 @@ internal sealed unsafe class Win32Application(delegate*<IReadWriteNormalizedText
         using ComPtr<ID3D12Resource> d3D12Resource = default;
 
         // Get the underlying ID3D12Resource pointer for the texture
-        _ = InteropServices.TryGetID3D12Resource(this.texture!, Windows.__uuidof<ID3D12Resource>(), (void**)d3D12Resource.GetAddressOf());
+        InteropServices.TryGetID3D12Resource(this.texture!, Windows.__uuidof<ID3D12Resource>(), (void**)d3D12Resource.GetAddressOf()).Assert();
 
         // Get the target back buffer to update
         ID3D12Resource* d3D12ResourceBackBuffer = this.currentBufferIndex switch
@@ -246,8 +255,8 @@ internal sealed unsafe class Win32Application(delegate*<IReadWriteNormalizedText
         this.currentBufferIndex ^= 1;
 
         // Reset the command list and command allocator
-        _ = this.d3D12CommandAllocator.Get()->Reset();
-        _ = this.d3D12GraphicsCommandList.Get()->Reset(this.d3D12CommandAllocator.Get(), null);
+        this.d3D12CommandAllocator.Get()->Reset().Assert();
+        this.d3D12GraphicsCommandList.Get()->Reset(this.d3D12CommandAllocator.Get(), null).Assert();
 
         D3D12_RESOURCE_BARRIER* d3D12ResourceBarriers = stackalloc D3D12_RESOURCE_BARRIER[]
         {
@@ -280,19 +289,19 @@ internal sealed unsafe class Win32Application(delegate*<IReadWriteNormalizedText
         // Transition the resources back to COMMON and UNORDERED_ACCESS respectively
         this.d3D12GraphicsCommandList.Get()->ResourceBarrier(2, d3D12ResourceBarriers);
 
-        _ = this.d3D12GraphicsCommandList.Get()->Close();
+        this.d3D12GraphicsCommandList.Get()->Close().Assert();
 
         // Execute the command list to perform the copy
         this.d3D12CommandQueue.Get()->ExecuteCommandLists(1, (ID3D12CommandList**)this.d3D12GraphicsCommandList.GetAddressOf());
 
-        _ = this.d3D12CommandQueue.Get()->Signal(this.d3D12Fence.Get(), this.nextD3D12FenceValue);
+        this.d3D12CommandQueue.Get()->Signal(this.d3D12Fence.Get(), this.nextD3D12FenceValue).Assert();
 
         // Present the new frame
-        _ = this.dxgiSwapChain1.Get()->Present(0, 0);
+        this.dxgiSwapChain1.Get()->Present(0, 0).Assert();
 
         if (this.nextD3D12FenceValue > this.d3D12Fence.Get()->GetCompletedValue())
         {
-            _ = this.d3D12Fence.Get()->SetEventOnCompletion(this.nextD3D12FenceValue, default);
+            this.d3D12Fence.Get()->SetEventOnCompletion(this.nextD3D12FenceValue, default).Assert();
         }
 
         this.nextD3D12FenceValue++;
