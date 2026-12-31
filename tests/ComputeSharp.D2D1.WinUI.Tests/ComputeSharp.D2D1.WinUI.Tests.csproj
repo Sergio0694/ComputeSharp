@@ -7,10 +7,17 @@
     <Platforms>x64;ARM64</Platforms>
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
     <UseWinUI>true</UseWinUI>
+    <PublishAot Condition="'$(COMPUTESHARP_TESTS_PUBLISH_AOT)' == 'true'">true</PublishAot>
 
     <!-- The test app is unpackaged and self contained, so it can be run directly, without having to be deployed first -->
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+
+    <!--
+      MSTest's WinUI platform services aren't trim safe yet ('FileOperations.LoadAssembly' produces an IL2026 warning).
+      This is still reported, it just doesn't fail the NativeAOT publish. See the workaround target below as well.
+    -->
+    <WarningsNotAsErrors Condition="'$(PublishAot)' == 'true'">$(WarningsNotAsErrors);IL2026</WarningsNotAsErrors>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -74,4 +81,12 @@
   </ItemGroup>
 
   <Import Project="..\..\samples\ComputeSharp.SwapChain.Shaders.D2D1\ComputeSharp.SwapChain.Shaders.D2D1.projitems" Label="Shared" />
+
+  <!--
+    Workaround for https://github.com/microsoft/testfx/issues/12791 (fixed in MSTest 5.0): with NativeAOT, the
+    WinUI platform services still check that the test assembly exists on disk, even though they don't load it.
+  -->
+  <Target Name="_CopyTestAssemblyToPublishDirectory" AfterTargets="Publish" Condition="'$(PublishAot)' == 'true'">
+    <Copy SourceFiles="$(IntermediateOutputPath)$(TargetName).dll" DestinationFolder="$(PublishDir)" />
+  </Target>
 </Project>
