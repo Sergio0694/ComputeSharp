@@ -342,7 +342,7 @@ jobs:
       # Just like for the DX12 sample, run it to validate it works correctly
     - name: Run ComputeSharp.SwapChain.D2D1.Cli (R2R)
       run: >
-        $process = (Start-Process samples\ComputeSharp.SwapChain.D2D1.Cli\bin\${{matrix.platform}}\Release\net10.0-windows10.0.26100\win-${{matrix.platform}}\publish\computesharp.d2d1.cli.exe -PassThru);
+        $process = (Start-Process samples\ComputeSharp.SwapChain.D2D1.Cli\bin\${{matrix.platform}}\Release\net10.0-windows10.0.26100\win-${{matrix.platform}}\publish\computesharp.d2d1.cli.exe -PassThru -NoNewWindow);
         sleep -Seconds 2;
         try
         {
@@ -364,7 +364,7 @@ jobs:
       # Verify that the Win2D NativeAOT sample also runs correctly
     - name: Run ComputeSharp.SwapChain.D2D1.Cli (NativeAOT)
       run: >
-        $process = (Start-Process samples\ComputeSharp.SwapChain.D2D1.Cli\bin\${{matrix.platform}}\Release\net10.0-windows10.0.26100\win-${{matrix.platform}}\publish\computesharp.d2d1.cli.exe -PassThru);
+        $process = (Start-Process samples\ComputeSharp.SwapChain.D2D1.Cli\bin\${{matrix.platform}}\Release\net10.0-windows10.0.26100\win-${{matrix.platform}}\publish\computesharp.d2d1.cli.exe -PassThru -NoNewWindow);
         sleep -Seconds 2;
         try
         {
