@@ -1,6 +1,7 @@
 <Project Sdk="MSTest.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <PublishAot Condition="'$(COMPUTESHARP_TESTS_PUBLISH_AOT)' == 'true'">true</PublishAot>
   </PropertyGroup>
 
   <ItemGroup>
