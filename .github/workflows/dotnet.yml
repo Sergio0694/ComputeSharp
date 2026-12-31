@@ -1,16 +1,16 @@
 name: .NET
 
-# This workflow should trigger in the following cases:
-#   - The commit is any push in any branch in the repo
-#   - The commit is a published PR from anyone else
+# This workflow triggers in the following cases:
+#   - Any pull request, from either a branch in this repo or a fork
+#   - Any push to 'main' or to a release branch (see 'build\Directory.Build.props')
 #
-# This setup is done to avoid duplicate runs for the same exact commits, for cases when
-# the PR is done from a branch in this repo, which would already trigger the "push"
-# condition. This way, only PRs from forks will actually trigger the workflow.
-#
-# Because we can't really check these conditions from the global triggers here, they are
-# added to the two root jobs below instead. If canceled, the whole workflow will stop.
-on: [push, pull_request]
+# Pushes to other branches don't trigger it, so commits in a PR are only built once.
+on:
+  push:
+    branches:
+      - main
+      - 'rel/**'
+  pull_request:
 
 # Restrict the GITHUB_TOKEN to read-only access by default.
 # Jobs needing anything else declare their own permissions.
@@ -25,9 +25,6 @@ jobs:
 
   # Build the whole ComputeSharp solution
   build-solution:
-    if: >-
-      github.event_name == 'push' ||
-      github.event.pull_request.user.login != github.repository_owner
     strategy:
       matrix:
         configuration: [Debug, Release]
@@ -50,9 +47,6 @@ jobs:
   # Pack all projects with dotnet/MSBuild to generate NuGet packages.
   # This workflow also uploads the resulting packages as artifacts.
   build-packages:
-    if: >-
-      github.event_name == 'push' ||
-      github.event.pull_request.user.login != github.repository_owner
     runs-on: windows-2025
     steps:
     - name: Git checkout
@@ -455,11 +449,12 @@ jobs:
         dotnet publish tests\ComputeSharp.Pix.NuGet\ComputeSharp.Pix.NuGet.csproj -r win-${{matrix.platform}} -v n;
         tests\ComputeSharp.Pix.NuGet\bin\Release\net10.0\win-${{matrix.platform}}\publish\ComputeSharp.Pix.NuGet.exe
 
-  # Publish the packages to GitHub packages
+  # Publish the packages to GitHub packages.
+  # PRs from forks are skipped, as they have no access to the required tokens.
   publish-nightlies-github:
     needs: [run-tests, run-tests-aot, run-samples, run-samples-aot, verify-packages]
     runs-on: windows-2025
-    if: ${{github.event_name == 'push'}}
+    if: ${{github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository}}
     permissions:
       packages: write
     steps:
@@ -475,7 +470,7 @@ jobs:
   publish-nightlies-azure-devops:
     needs: [run-tests, run-tests-aot, run-samples, run-samples-aot, verify-packages]
     runs-on: windows-2025
-    if: ${{github.event_name == 'push'}}
+    if: ${{github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository}}
     permissions: {}
     steps:
     - uses: actions/download-artifact@v4
