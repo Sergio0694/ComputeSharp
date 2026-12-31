@@ -1,9 +1,7 @@
 using System;
 using System.Buffers;
-using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using ComputeSharp.Graphics.Extensions;
-using ComputeSharp.Graphics.Helpers;
 using ComputeSharp.Interop;
 using ComputeSharp.Interop.Allocation;
 using ComputeSharp.Win32;
@@ -48,7 +46,6 @@ public abstract unsafe partial class TransferBuffer<T> : IReferenceTrackedObject
     /// <param name="length">The number of items to store in the current buffer.</param>
     /// <param name="resourceType">The resource type for the current buffer.</param>
     /// <param name="allocationMode">The allocation mode to use for the new resource.</param>
-    [RequiresUnreferencedCode("This method reads type info of all fields of the resource element type (recursively).")]
     private protected TransferBuffer(GraphicsDevice device, int length, ResourceType resourceType, AllocationMode allocationMode)
     {
         using ReferenceTracker.Lease _0 = ReferenceTracker.Create(this, out this.referenceTracker);
@@ -60,7 +57,7 @@ public abstract unsafe partial class TransferBuffer<T> : IReferenceTrackedObject
 
         device.ThrowIfDeviceLost();
 
-        if (TypeInfo<T>.IsDoubleOrContainsDoubles &&
+        if (typeof(T) == typeof(double) &&
             device.D3D12Device->CheckFeatureSupport<D3D12_FEATURE_DATA_D3D12_OPTIONS>(D3D12_FEATURE_D3D12_OPTIONS).DoublePrecisionFloatShaderOps == 0)
         {
             UnsupportedDoubleOperationException.Throw<T>();

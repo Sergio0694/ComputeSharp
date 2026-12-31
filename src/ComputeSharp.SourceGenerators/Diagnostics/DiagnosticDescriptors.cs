@@ -920,16 +920,32 @@ partial class DiagnosticDescriptors
     /// <summary>
     /// Gets a <see cref="DiagnosticDescriptor"/> for a shader is unnecessarily using [RequiresDoublePrecisionSupportAttribute].
     /// <para>
-    /// Format: <c>"The shader {0} does not require double precision support, but it has the [RequiresDoublePrecisionSupport] attribute on it (using the attribute is not needed if the shader is not performing any double precision operations)"</c>.
+    /// Format: <c>"The shader {0} does not require double precision support, but it has the [RequiresDoublePrecisionSupport] attribute on it (using the attribute is not needed if the shader is not performing any double precision operations, and has no buffers with double precision values)"</c>.
     /// </para>
     /// </summary>
     public static readonly DiagnosticDescriptor UnnecessaryRequiresDoublePrecisionSupportAttribute = new(
         id: "CMPS0065",
         title: "Unnecessary [RequiresDoublePrecisionSupport] attribute",
-        messageFormat: "The shader {0} does not require double precision support, but it has the [RequiresDoublePrecisionSupport] attribute on it (using the attribute is not needed if the shader is not performing any double precision operations)",
+        messageFormat: "The shader {0} does not require double precision support, but it has the [RequiresDoublePrecisionSupport] attribute on it (using the attribute is not needed if the shader is not performing any double precision operations, and has no buffers with double precision values)",
         category: "ComputeSharp.Shaders",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Shaders not performing any double precision operations should not be annotated with [RequiresDoublePrecisionSupport], as the attribute is not needed in that case.",
+        description: "Shaders not performing any double precision operations, and with no buffers with double precision values, should not be annotated with [RequiresDoublePrecisionSupport], as the attribute is not needed in that case.",
+        helpLinkUri: "https://github.com/Sergio0694/ComputeSharp");
+
+    /// <summary>
+    /// Gets a <see cref="DiagnosticDescriptor"/> for a shader missing [RequiresDoublePrecisionSupport], with a buffer using double precision values.
+    /// <para>
+    /// Format: <c>"The shader {0} has the field "{1}" of type {2}, which contains double precision values, but it does not have the [RequiresDoublePrecisionSupport] attribute on it (adding the attribute is necessary to explicitly opt-in to that functionality)"</c>.
+    /// </para>
+    /// </summary>
+    public static readonly DiagnosticDescriptor MissingRequiresDoublePrecisionSupportAttributeForBufferField = new(
+        id: "CMPS0066",
+        title: "Missing [RequiresDoublePrecisionSupport] attribute for buffer field",
+        messageFormat: """The shader {0} has the field "{1}" of type {2}, which contains double precision values, but it does not have the [RequiresDoublePrecisionSupport] attribute on it (adding the attribute is necessary to explicitly opt-in to that functionality)""",
+        category: "ComputeSharp.Shaders",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "Shaders using buffers with double precision values must be annotated with [RequiresDoublePrecisionSupport] to explicitly opt-in to that functionality.",
         helpLinkUri: "https://github.com/Sergio0694/ComputeSharp");
 }
