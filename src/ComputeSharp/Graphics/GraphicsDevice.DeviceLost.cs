@@ -38,22 +38,28 @@ unsafe partial class GraphicsDevice
     /// </summary>
     private void QueueRaiseDeviceLostEventIfNeeded()
     {
-        using ReferenceTracker.Lease _0 = GetReferenceTracker().TryGetLease(out bool leaseTaken);
+        HRESULT result;
 
-        if (!leaseTaken)
+        // The lease is only needed to access the native device, and it has to be returned before queueing the
+        // event. Otherwise, a caller might dispose the device from (or after) the event while the lease is still
+        // held, which would defer releasing the native device until after the call to Dispose() had returned.
+        using (ReferenceTracker.Lease _0 = GetReferenceTracker().TryGetLease(out bool leaseTaken))
         {
-            return;
-        }
+            if (!leaseTaken)
+            {
+                return;
+            }
 
-        // If the current device removed reason is not S_OK, it means the event
-        // has already been raised (but the device will keep reporting that reason).
-        // In that case, do nothing to avoid raising it again while the device is alive.
-        if (Volatile.Read(ref Unsafe.As<HRESULT, int>(ref this.deviceRemovedReason)) != S.S_OK)
-        {
-            return;
-        }
+            // If the current device removed reason is not S_OK, it means the event
+            // has already been raised (but the device will keep reporting that reason).
+            // In that case, do nothing to avoid raising it again while the device is alive.
+            if (Volatile.Read(ref Unsafe.As<HRESULT, int>(ref this.deviceRemovedReason)) != S.S_OK)
+            {
+                return;
+            }
 
-        HRESULT result = this.d3D12Device.Get()->GetDeviceRemovedReason();
+            result = this.d3D12Device.Get()->GetDeviceRemovedReason();
+        }
 
         // Only raise the event once, and store the device removed reason to track it
         if (result != S.S_OK &&
