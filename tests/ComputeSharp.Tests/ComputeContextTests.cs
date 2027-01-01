@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -1245,6 +1246,50 @@ public partial class ComputeContextTests
 
             context.For(512, new OffsetComputeShader(buffer, 0));
         });
+    }
+
+    [CombinatorialTestMethod]
+    [AllDevices]
+    [Data(1)]
+    [Data(32)]
+    public async Task For_DisposeAsync_DoesNotLeakHandles(Device device, int concurrentOperations)
+    {
+        GraphicsDevice graphicsDevice = device.Get();
+
+        using ReadWriteBuffer<int> buffer = graphicsDevice.AllocateReadWriteBuffer<int>(512);
+
+        async Task RunAsync(int iterations)
+        {
+            for (int i = 0; i < iterations; i++)
+            {
+                await using ComputeContext context = graphicsDevice.CreateComputeContext();
+
+                context.For(512, new OffsetComputeShader(buffer, 0));
+            }
+        }
+
+        Task RunAllAsync(int operations)
+        {
+            return Task.WhenAll(Enumerable.Range(0, concurrentOperations).Select(_ => RunAsync(operations / concurrentOperations)));
+        }
+
+        static int GetHandleCount()
+        {
+            using Process process = Process.GetCurrentProcess();
+
+            return process.HandleCount;
+        }
+
+        // Warm everything up first, so that all shared resources are already allocated
+        await RunAllAsync(operations: 256);
+
+        int initialHandleCount = GetHandleCount();
+
+        await RunAllAsync(operations: 2048);
+
+        // There is no GC being triggered here on purpose, as handles should be released (or reused) deterministically.
+        // The threshold is to account for handles being created by other components in the process (eg. thread pool threads).
+        Assert.IsLessThan(512, GetHandleCount() - initialHandleCount);
     }
 
     [TestMethod]

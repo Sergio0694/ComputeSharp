@@ -1,4 +1,6 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 #if USE_D3D12MA
 using ComputeSharp.D3D12MemoryAllocator;
 #endif
@@ -142,6 +144,72 @@ public partial class DeviceDisposalTests
         }
 
         Assert.AreEqual(1u, GraphicsDeviceHelper.GetD3D12DeviceRefCount(d3D12Device));
+    }
+
+    [CombinatorialTestMethod]
+    [AllDevices]
+    public async Task DeviceDisposal_WithComputeShaderAsync_ReferenceCounting(Device device)
+    {
+        using ComPtr<ID3D12Device> d3D12Device = default;
+
+        using (GraphicsDevice graphicsDevice = device.Get())
+        {
+            using ReadWriteBuffer<float> buffer = graphicsDevice.AllocateReadWriteBuffer<float>(128);
+
+            await using (ComputeContext context = graphicsDevice.CreateComputeContext())
+            {
+                context.For(buffer.Length, new InitializeShader(buffer));
+            }
+
+            GraphicsDeviceHelper.GetD3D12Device(graphicsDevice, in d3D12Device);
+        }
+
+        Assert.AreEqual(1u, GraphicsDeviceHelper.GetD3D12DeviceRefCount(in d3D12Device));
+    }
+
+    [CombinatorialTestMethod]
+    [AllDevices]
+    public async Task DeviceDisposal_DisposedBeforeContextAsync_ReferenceCounting(Device device)
+    {
+        using ComPtr<ID3D12Device> d3D12Device = default;
+
+        GraphicsDevice graphicsDevice = device.Get();
+
+        GraphicsDeviceHelper.GetD3D12Device(graphicsDevice, in d3D12Device);
+
+        using (ReadWriteBuffer<float> buffer = graphicsDevice.AllocateReadWriteBuffer<float>(128))
+        {
+            await using ComputeContext context = graphicsDevice.CreateComputeContext();
+
+            context.For(buffer.Length, new InitializeShader(buffer));
+
+            // The context is keeping the device alive, so the pending operations should still complete
+            graphicsDevice.Dispose();
+        }
+
+        Assert.AreEqual(1u, GraphicsDeviceHelper.GetD3D12DeviceRefCount(in d3D12Device));
+    }
+
+    [CombinatorialTestMethod]
+    [AllDevices]
+    public void DeviceDisposal_RacingAgainstDeviceRemoved_ReferenceCounting(Device device)
+    {
+        for (int i = 0; i < 16; i++)
+        {
+            using ComPtr<ID3D12Device> d3D12Device = default;
+
+            GraphicsDevice graphicsDevice = device.Get();
+
+            GraphicsDeviceHelper.GetD3D12Device(graphicsDevice, in d3D12Device);
+
+            // The device removed callback will run on a thread pool thread, and race against the device being disposed
+            GraphicsDeviceHelper.RemoveDevice(graphicsDevice);
+
+            graphicsDevice.Dispose();
+
+            // If the callback had a lease on the device, the native device is only released after that is returned
+            Assert.IsTrue(SpinWait.SpinUntil(() => GraphicsDeviceHelper.GetD3D12DeviceRefCount(in d3D12Device) == 1, TimeSpan.FromSeconds(10)));
+        }
     }
 
     [ThreadGroupSize(DefaultThreadGroupSizes.X)]

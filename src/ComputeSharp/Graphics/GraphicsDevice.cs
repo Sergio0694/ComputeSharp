@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
+using System.Threading;
 using ComputeSharp.Graphics.Commands.Interop;
 using ComputeSharp.Graphics.Extensions;
 using ComputeSharp.Graphics.Helpers;
@@ -84,19 +84,14 @@ public sealed unsafe partial class GraphicsDevice : IReferenceTrackedObject
     private ComPtr<ID3D12MemoryAllocator> allocator;
 
     /// <summary>
-    /// A weak <see cref="GCHandle"/> to the current instance (used to support the device lost callback).
-    /// </summary>
-    private GCHandle deviceHandle;
-
-    /// <summary>
     /// The event for the device removed callback.
     /// </summary>
-    private readonly HANDLE deviceRemovedEvent;
+    private readonly AutoResetEvent deviceRemovedEvent;
 
     /// <summary>
     /// The wait handle for the device removed callback.
     /// </summary>
-    private readonly HANDLE deviceRemovedWaitHandle;
+    private readonly RegisteredWaitHandle deviceRemovedWaitHandle;
 
     /// <summary>
     /// The reason the device was removed, if any.
@@ -172,7 +167,7 @@ public sealed unsafe partial class GraphicsDevice : IReferenceTrackedObject
         this.deviceRemovedReason = S.S_OK;
         this.cachedPipelineData = [];
 
-        RegisterDeviceLostCallback(this, out this.deviceHandle, out this.deviceRemovedEvent, out this.deviceRemovedWaitHandle);
+        RegisterDeviceLostCallback(this, out this.deviceRemovedEvent, out this.deviceRemovedWaitHandle);
     }
 
     /// <summary>
