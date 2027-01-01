@@ -1,5 +1,6 @@
 using System;
 using System.Buffers;
+using System.ComponentModel;
 using System.IO;
 using CommunityToolkit.HighPerformance.Buffers;
 #if USE_D3D12MA
@@ -541,6 +542,52 @@ public class ImagingTests
         _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
         {
             texture.Save(typeof(string), null!);
+        });
+    }
+
+    [CombinatorialTestMethod]
+    [Device(Device.Warp)]
+    public void SaveRgba32AsJpeg_ToFile_WithMissingDirectory(Device device)
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, "MissingImagingDirectory", "city.jpg");
+
+        using ReadBackTexture2D<Rgba32> readback = device.Get().AllocateReadBackTexture2D<Rgba32>(64, 64);
+
+        Win32Exception exception = Assert.ThrowsExactly<Win32Exception>(() =>
+        {
+            readback.Save(path);
+        });
+
+        // HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND)
+        Assert.AreEqual(unchecked((int)0x80070003), exception.NativeErrorCode);
+    }
+
+    [CombinatorialTestMethod]
+    [Device(Device.Warp)]
+    public void SaveRgba32AsPng_ToStream_WithReadOnlyStream(Device device)
+    {
+        using ReadBackTexture2D<Rgba32> readback = device.Get().AllocateReadBackTexture2D<Rgba32>(64, 64);
+        using MemoryStream stream = new(new byte[16], writable: false);
+
+        _ = Assert.ThrowsExactly<Win32Exception>(() =>
+        {
+            readback.Save(stream, ImageFormat.Png);
+        });
+    }
+
+    [CombinatorialTestMethod]
+    [Device(Device.Warp)]
+    public void SaveRgba32AsPng_ToBufferWriter_WithDisposedBufferWriter(Device device)
+    {
+        using ReadBackTexture2D<Rgba32> readback = device.Get().AllocateReadBackTexture2D<Rgba32>(64, 64);
+
+        ArrayPoolBufferWriter<byte> writer = new();
+
+        writer.Dispose();
+
+        _ = Assert.ThrowsExactly<Win32Exception>(() =>
+        {
+            readback.Save(writer, ImageFormat.Png);
         });
     }
 }
