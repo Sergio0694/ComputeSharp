@@ -107,7 +107,7 @@ partial class DeviceHelper
         /// The shared method table for all <see cref="IDXGIFactory4As6Backcompat"/> instances.
         /// </summary>
         /// <remarks>
-        /// Only the slots that are actually used are implemented, all others are explicitly set to <see langword="null"/>.
+        /// Only the slots that are actually used are implemented, all others are left as <see langword="null"/>.
         /// </remarks>
         [FixedAddressValueType]
         private static readonly IDXGIFactory4As6BackcompatVftbl Vftbl;
@@ -117,35 +117,9 @@ partial class DeviceHelper
         /// </summary>
         static IDXGIFactory4As6Backcompat()
         {
-            Vftbl.QueryInterface = null;
-            Vftbl.AddRef = null;
             Vftbl.Release = &Release;
-            Vftbl.SetPrivateData = null;
-            Vftbl.SetPrivateDataInterface = null;
-            Vftbl.GetPrivateData = null;
-            Vftbl.GetParent = null;
             Vftbl.EnumAdapters = &EnumAdapters;
-            Vftbl.MakeWindowAssociation = null;
-            Vftbl.GetWindowAssociation = null;
-            Vftbl.CreateSwapChain = null;
-            Vftbl.CreateSoftwareAdapter = null;
-            Vftbl.EnumAdapters1 = null;
-            Vftbl.IsCurrent = null;
-            Vftbl.IsWindowedStereoEnabled = null;
-            Vftbl.CreateSwapChainForHwnd = null;
-            Vftbl.CreateSwapChainForCoreWindow = null;
-            Vftbl.GetSharedResourceAdapterLuid = null;
-            Vftbl.RegisterStereoStatusWindow = null;
-            Vftbl.RegisterStereoStatusEvent = null;
-            Vftbl.UnregisterStereoStatus = null;
-            Vftbl.RegisterOcclusionStatusWindow = null;
-            Vftbl.RegisterOcclusionStatusEvent = null;
-            Vftbl.UnregisterOcclusionStatus = null;
-            Vftbl.CreateSwapChainForComposition = null;
-            Vftbl.GetCreationFlags = null;
-            Vftbl.EnumAdapterByLuid = null;
             Vftbl.EnumWarpAdapter = &EnumWarpAdapter;
-            Vftbl.CheckFeatureSupport = null;
             Vftbl.EnumAdapterByGpuPreference = &EnumAdapterByGpuPreference;
         }
 

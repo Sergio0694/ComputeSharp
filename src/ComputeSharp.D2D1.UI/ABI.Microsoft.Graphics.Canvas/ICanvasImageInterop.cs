@@ -4,7 +4,6 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using ComputeSharp.Win32;
 using WinRT;
-using WinRT.Interop;
 
 #pragma warning disable CS0649, IDE0055, IDE1006
 
@@ -117,8 +116,81 @@ namespace ABI.Microsoft.Graphics.Canvas
         /// <inheritdoc cref="ICanvasImageInterop.IID"/>
         public static Guid IID => *ICanvasImageInterop.IID;
 
-        /// <inheritdoc cref="global::Microsoft.Graphics.Canvas.ICanvasImageInterop.Vftbl.AbiToProjectionVftablePtr"/>
-        public static IntPtr AbiToProjectionVftablePtr => global::Microsoft.Graphics.Canvas.ICanvasImageInterop.Vftbl.AbiToProjectionVftablePtr;
+        /// <inheritdoc cref="ICanvasImageInteropImpl.Vtable"/>
+        public static IntPtr AbiToProjectionVftablePtr => ICanvasImageInteropImpl.Vtable;
+    }
+
+    /// <summary>
+    /// The managed implementation of the <see cref="ICanvasImageInterop"/> vtable.
+    /// </summary>
+    internal static unsafe class ICanvasImageInteropImpl
+    {
+        /// <summary>
+        /// The <see cref="ICanvasImageInteropVftbl"/> value for the managed <see cref="ICanvasImageInterop"/> implementation.
+        /// </summary>
+        [FixedAddressValueType]
+        private static readonly ICanvasImageInteropVftbl Vftbl;
+
+        /// <summary>
+        /// Initializes <see cref="Vftbl"/>.
+        /// </summary>
+        static ICanvasImageInteropImpl()
+        {
+            *(IUnknownVftbl*)Unsafe.AsPointer(ref Vftbl) = *(IUnknownVftbl*)IUnknownImpl.Vtable;
+
+            Vftbl.GetDevice = &GetDevice;
+            Vftbl.GetD2DImage = &GetD2DImage;
+        }
+
+        /// <summary>
+        /// Gets a pointer to the managed <see cref="ICanvasImageInterop"/> implementation.
+        /// </summary>
+        public static IntPtr Vtable
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => (IntPtr)Unsafe.AsPointer(in Vftbl);
+        }
+
+        /// <inheritdoc cref="ICanvasImageInterop.GetDevice"/>
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvMemberFunction)])]
+        [return: NativeTypeName("HRESULT")]
+        private static int GetDevice(void* thisPtr, ICanvasDevice** device, WIN2D_GET_DEVICE_ASSOCIATION_TYPE* type)
+        {
+            try
+            {
+                return ComWrappersSupport.FindObject<global::Microsoft.Graphics.Canvas.ICanvasImageInterop>((IntPtr)thisPtr).GetDevice(device, type);
+            }
+            catch (Exception e)
+            {
+                ExceptionHelpers.SetErrorInfo(e);
+
+                return ExceptionHelpers.GetHRForException(e);
+            }
+        }
+
+        /// <inheritdoc cref="ICanvasImageInterop.GetD2DImage"/>
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvMemberFunction)])]
+        [return: NativeTypeName("HRESULT")]
+        private static int GetD2DImage(
+            void* thisPtr,
+            ICanvasDevice* device,
+            ID2D1DeviceContext* deviceContext,
+            WIN2D_GET_D2D_IMAGE_FLAGS flags,
+            float targetDpi,
+            float* realizeDpi,
+            ID2D1Image** ppImage)
+        {
+            try
+            {
+                return ComWrappersSupport.FindObject<global::Microsoft.Graphics.Canvas.ICanvasImageInterop>((IntPtr)thisPtr).GetD2DImage(device, deviceContext, flags, targetDpi, realizeDpi, ppImage);
+            }
+            catch (Exception e)
+            {
+                ExceptionHelpers.SetErrorInfo(e);
+
+                return ExceptionHelpers.GetHRForException(e);
+            }
+        }
     }
 }
 
@@ -149,85 +221,14 @@ namespace Microsoft.Graphics.Canvas
             ID2D1Image** ppImage);
 
         /// <summary>
-        /// The vtable type for <see cref="ICanvasImageInterop"/>.
+        /// The vtable provider for <see cref="ICanvasImageInterop"/>, as expected by CsWinRT.
         /// </summary>
-        public struct Vftbl
+        public static class Vftbl
         {
             /// <summary>
             /// Allows CsWinRT to retrieve a pointer to the projection vtable (the name is hardcoded by convention).
             /// </summary>
-            public static readonly IntPtr AbiToProjectionVftablePtr = InitVtbl();
-
-            /// <summary>
-            /// Builds the custom method table pointer for <see cref="ICanvasImageInterop"/>.
-            /// </summary>
-            /// <returns>The method table pointer for <see cref="ICanvasImageInterop"/>.</returns>
-            private static IntPtr InitVtbl()
-            {
-                Vftbl* lpVtbl = (Vftbl*)ComWrappersSupport.AllocateVtableMemory(typeof(Vftbl), sizeof(Vftbl));
-
-                lpVtbl->IUnknownVftbl = IUnknownVftbl.AbiToProjectionVftbl;
-                lpVtbl->GetDevice = &GetDeviceFromAbi;
-                lpVtbl->GetD2DImage = &GetD2DImageFromAbi;
-
-                return (IntPtr)lpVtbl;
-            }
-
-            /// <summary>
-            /// The IUnknown vtable.
-            /// </summary>
-            private IUnknownVftbl IUnknownVftbl;
-
-            /// <summary>
-            /// Function pointer for <see cref="GetDeviceFromAbi"/>.
-            /// </summary>
-            private delegate* unmanaged[MemberFunction]<IntPtr, ICanvasDevice**, WIN2D_GET_DEVICE_ASSOCIATION_TYPE*, int> GetDevice;
-
-            /// <summary>
-            /// Function pointer for <see cref="GetD2DImageFromAbi"/>.
-            /// </summary>
-            private delegate* unmanaged[MemberFunction]<IntPtr, ICanvasDevice*, ID2D1DeviceContext*, WIN2D_GET_D2D_IMAGE_FLAGS, float, float*, ID2D1Image**, int> GetD2DImage;
-
-            /// <inheritdoc cref="ICanvasImageInterop.GetDevice"/>
-            [UnmanagedCallersOnly(CallConvs = [typeof(CallConvMemberFunction)])]
-            [return: NativeTypeName("HRESULT")]
-            private static int GetDeviceFromAbi(IntPtr thisPtr, ICanvasDevice** device, WIN2D_GET_DEVICE_ASSOCIATION_TYPE* type)
-            {
-                try
-                {
-                    return ComWrappersSupport.FindObject<ICanvasImageInterop>(thisPtr).GetDevice(device, type);
-                }
-                catch (Exception e)
-                {
-                    ExceptionHelpers.SetErrorInfo(e);
-
-                    return ExceptionHelpers.GetHRForException(e);
-                }
-            }
-
-            /// <inheritdoc cref="ICanvasImageInterop.GetDevice"/>
-            [UnmanagedCallersOnly(CallConvs = [typeof(CallConvMemberFunction)])]
-            [return: NativeTypeName("HRESULT")]
-            private static int GetD2DImageFromAbi(
-                IntPtr thisPtr,
-                ICanvasDevice* device,
-                ID2D1DeviceContext* deviceContext,
-                WIN2D_GET_D2D_IMAGE_FLAGS flags,
-                float targetDpi,
-                float* realizeDpi,
-                ID2D1Image** ppImage)
-            {
-                try
-                {
-                    return ComWrappersSupport.FindObject<ICanvasImageInterop>(thisPtr).GetD2DImage(device, deviceContext, flags, targetDpi, realizeDpi, ppImage);
-                }
-                catch (Exception e)
-                {
-                    ExceptionHelpers.SetErrorInfo(e);
-
-                    return ExceptionHelpers.GetHRForException(e);
-                }
-            }
+            public static readonly IntPtr AbiToProjectionVftablePtr = ICanvasImageInteropImpl.Vtable;
         }
     }
 }
