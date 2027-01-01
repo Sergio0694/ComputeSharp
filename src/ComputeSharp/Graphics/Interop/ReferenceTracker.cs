@@ -97,7 +97,19 @@ internal struct ReferenceTracker : IDisposable
     }
 
     /// <summary>
-    /// Decrements the reference count for the underlying object. A call to this API has to match a previous <see cref="DangerousAddRef"/> call.
+    /// Tries to add an untracked reference to the underlying object. If successful, this needs to be released with <see cref="DangerousRelease"/>.
+    /// </summary>
+    /// <returns>Whether or not the reference was added (this will fail if the tracked object has been disposed).</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal bool TryDangerousAddRef()
+    {
+        _ = TryGetLease(out bool leaseTaken);
+
+        return leaseTaken;
+    }
+
+    /// <summary>
+    /// Decrements the reference count for the underlying object. A call to this API has to match a previous <see cref="DangerousAddRef"/> or <see cref="TryDangerousAddRef"/> call.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void DangerousRelease()
