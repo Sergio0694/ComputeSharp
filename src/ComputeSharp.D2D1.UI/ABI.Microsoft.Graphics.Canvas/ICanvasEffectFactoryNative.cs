@@ -3,7 +3,6 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using ComputeSharp.Win32;
 using WinRT;
-using WinRT.Interop;
 using IInspectable = ComputeSharp.Win32.IInspectable;
 
 #pragma warning disable CS0649, IDE0055, IDE1006
@@ -102,8 +101,56 @@ namespace ABI.Microsoft.Graphics.Canvas
         /// <inheritdoc cref="ICanvasEffectFactoryNative.IID"/>
         public static Guid IID => *ICanvasEffectFactoryNative.IID;
 
-        /// <inheritdoc cref="global::Microsoft.Graphics.Canvas.ICanvasEffectFactoryNative.Vftbl.AbiToProjectionVftablePtr"/>
-        public static IntPtr AbiToProjectionVftablePtr => global::Microsoft.Graphics.Canvas.ICanvasEffectFactoryNative.Vftbl.AbiToProjectionVftablePtr;
+        /// <inheritdoc cref="ICanvasEffectFactoryNativeImpl.Vtable"/>
+        public static IntPtr AbiToProjectionVftablePtr => ICanvasEffectFactoryNativeImpl.Vtable;
+    }
+
+    /// <summary>
+    /// The managed implementation of the <see cref="ICanvasEffectFactoryNative"/> vtable.
+    /// </summary>
+    internal static unsafe class ICanvasEffectFactoryNativeImpl
+    {
+        /// <summary>
+        /// The <see cref="ICanvasEffectFactoryNativeVftbl"/> value for the managed <see cref="ICanvasEffectFactoryNative"/> implementation.
+        /// </summary>
+        [FixedAddressValueType]
+        private static readonly ICanvasEffectFactoryNativeVftbl Vftbl;
+
+        /// <summary>
+        /// Initializes <see cref="Vftbl"/>.
+        /// </summary>
+        static ICanvasEffectFactoryNativeImpl()
+        {
+            *(IUnknownVftbl*)Unsafe.AsPointer(ref Vftbl) = *(IUnknownVftbl*)IUnknownImpl.Vtable;
+
+            Vftbl.CreateWrapper = &CreateWrapper;
+        }
+
+        /// <summary>
+        /// Gets a pointer to the managed <see cref="ICanvasEffectFactoryNative"/> implementation.
+        /// </summary>
+        public static IntPtr Vtable
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => (IntPtr)Unsafe.AsPointer(in Vftbl);
+        }
+
+        /// <inheritdoc cref="ICanvasEffectFactoryNative.CreateWrapper"/>
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvMemberFunction)])]
+        [return: NativeTypeName("HRESULT")]
+        private static int CreateWrapper(void* thisPtr, ICanvasDevice* device, ID2D1Effect* resource, float dpi, IInspectable** wrapper)
+        {
+            try
+            {
+                return ComWrappersSupport.FindObject<global::Microsoft.Graphics.Canvas.ICanvasEffectFactoryNative>((IntPtr)thisPtr).CreateWrapper(device, resource, dpi, wrapper);
+            }
+            catch (Exception e)
+            {
+                ExceptionHelpers.SetErrorInfo(e);
+
+                return ExceptionHelpers.GetHRForException(e);
+            }
+        }
     }
 }
 
@@ -124,55 +171,14 @@ namespace Microsoft.Graphics.Canvas
         int CreateWrapper(ICanvasDevice* device, ID2D1Effect* resource, float dpi, IInspectable** wrapper);
 
         /// <summary>
-        /// The vtable type for <see cref="ICanvasEffectFactoryNative"/>.
+        /// The vtable provider for <see cref="ICanvasEffectFactoryNative"/>, as expected by CsWinRT.
         /// </summary>
-        public struct Vftbl
+        public static class Vftbl
         {
             /// <summary>
             /// Allows CsWinRT to retrieve a pointer to the projection vtable (the name is hardcoded by convention).
             /// </summary>
-            public static readonly IntPtr AbiToProjectionVftablePtr = InitVtbl();
-
-            /// <summary>
-            /// Builds the custom method table pointer for <see cref="ICanvasEffectFactoryNative"/>.
-            /// </summary>
-            /// <returns>The method table pointer for <see cref="ICanvasEffectFactoryNative"/>.</returns>
-            private static IntPtr InitVtbl()
-            {
-                Vftbl* lpVtbl = (Vftbl*)ComWrappersSupport.AllocateVtableMemory(typeof(Vftbl), sizeof(Vftbl));
-
-                lpVtbl->IUnknownVftbl = IUnknownVftbl.AbiToProjectionVftbl;
-                lpVtbl->CreateWrapper = &CreateWrapperFromAbi;
-
-                return (IntPtr)lpVtbl;
-            }
-
-            /// <summary>
-            /// The IUnknown vtable.
-            /// </summary>
-            private IUnknownVftbl IUnknownVftbl;
-
-            /// <summary>
-            /// Function pointer for <see cref="CreateWrapperFromAbi"/>.
-            /// </summary>
-            private delegate* unmanaged[MemberFunction]<IntPtr, ICanvasDevice*, ID2D1Effect*, float, IInspectable**, int> CreateWrapper;
-
-            /// <inheritdoc cref="ICanvasEffectFactoryNative.CreateWrapper"/>
-            [UnmanagedCallersOnly(CallConvs = [typeof(CallConvMemberFunction)])]
-            [return: NativeTypeName("HRESULT")]
-            private static int CreateWrapperFromAbi(IntPtr thisPtr, ICanvasDevice* device, ID2D1Effect* resource, float dpi, IInspectable** wrapper)
-            {
-                try
-                {
-                    return ComWrappersSupport.FindObject<ICanvasEffectFactoryNative>(thisPtr).CreateWrapper(device, resource, dpi, wrapper);
-                }
-                catch (Exception e)
-                {
-                    ExceptionHelpers.SetErrorInfo(e);
-
-                    return ExceptionHelpers.GetHRForException(e);
-                }
-            }
+            public static readonly IntPtr AbiToProjectionVftablePtr = ICanvasEffectFactoryNativeImpl.Vtable;
         }
     }
 }
