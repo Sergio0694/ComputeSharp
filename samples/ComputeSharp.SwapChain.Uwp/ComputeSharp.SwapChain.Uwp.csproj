@@ -15,8 +15,8 @@
     <!-- Disable 'INotifyPropertyChanging' support, same as in the WinUI 3 sample app -->
     <MvvmToolkitEnableINotifyPropertyChangingSupport>false</MvvmToolkitEnableINotifyPropertyChangingSupport>
 
-    <!-- Temporary workaround until VS 17.14 GA -->
-    <MicrosoftWindowsSdkBuildToolsMSIXPackageVersion>1.3.20250314.1</MicrosoftWindowsSdkBuildToolsMSIXPackageVersion>
+    <!-- Use the latest MSIX build tools, rather than the version bundled with VS -->
+    <MicrosoftWindowsSdkBuildToolsMSIXPackageVersion>1.7.261201100</MicrosoftWindowsSdkBuildToolsMSIXPackageVersion>
   </PropertyGroup>
 
   <!-- NativeAOT options -->
