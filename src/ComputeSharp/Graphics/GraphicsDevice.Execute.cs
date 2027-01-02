@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Concurrent;
-using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Threading.Tasks.Sources;
@@ -106,34 +104,52 @@ unsafe partial class GraphicsDevice
     }
 
     /// <summary>
-    /// A context to support <see cref="WaitForSingleObjectCallbackForWaitForFenceAsync"/>.
+    /// Holds the resources needed to complete an asynchronous fence wait.
     /// </summary>
-    private struct CallbackContext
+    private sealed class FenceWaitState(
+        GraphicsDevice device,
+        ID3D12GraphicsCommandList* commandList,
+        ID3D12CommandAllocator* commandAllocator,
+        WaitForFenceValueTaskSource taskSource)
     {
-        /// <summary>
-        /// The <see cref="GCHandle"/> wrapping the <see cref="WaitForFenceValueTaskSource"/> object to signal completion.
-        /// </summary>
-        public GCHandle WaitForFenceValueTaskSourceHandle;
+        public RegisteredWaitHandle? Registration;
 
-        /// <summary>
-        /// The <see cref="GCHandle"/> wrapping the <see cref="GraphicsDevice"/> instance in use.
-        /// </summary>
-        public GCHandle GraphicsDeviceHandle;
+        public FenceWaitPublication Publication;
 
-        /// <summary>
-        /// The <see cref="ID3D12GraphicsCommandList"/> used to queue the operations.
-        /// </summary>
-        public ID3D12GraphicsCommandList* D3D12GraphicsCommandList;
+        public void Complete()
+        {
+            try
+            {
+                try
+                {
+                    // The one-shot wait consumed the signal and will not rearm.
+                    // Disarm it before completing the task, which permits reuse.
+                    if (!this.Registration!.Unregister(null))
+                    {
+                        throw new InvalidOperationException("Could not unregister the compute fence wait.");
+                    }
+                }
+                finally
+                {
+                    try
+                    {
+                        device.computeCommandListPool.Return(commandList, commandAllocator);
+                    }
+                    finally
+                    {
+                        device.GetReferenceTracker().DangerousRelease();
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                taskSource.Fail(e);
 
-        /// <summary>
-        /// The <see cref="ID3D12GraphicsCommandList"/> object backing <see name="D3D12GraphicsCommandList"/>.
-        /// </summary>
-        public ID3D12CommandAllocator* D3D12CommandAllocator;
+                return;
+            }
 
-        /// <summary>
-        /// The event handle set when the target fence value is reached.
-        /// </summary>
-        public HANDLE EventHandle;
+            taskSource.Complete();
+        }
     }
 
     /// <summary>
@@ -141,89 +157,88 @@ unsafe partial class GraphicsDevice
     /// </summary>
     /// <param name="d3D12FenceValue">The target fence value to wait for.</param>
     /// <param name="device">The <see cref="GraphicsDevice"/> instance executing the operations.</param>
-    /// <param name="d3D12GraphicsCommandList">The <see cref="ID3D12GraphicsCommandList"/> used to queue the operations.</param>
-    /// <param name="d3D12CommandAllocator">The <see cref="ID3D12GraphicsCommandList"/> object backing <paramref name="d3D12GraphicsCommandList"/>.</param>
-    /// <returns>The <see cref="WaitForFenceValueTaskSource"/> object representing the operation to wait for.</returns>
-    /// <remarks>This method is only supported for compute operations.</remarks>
+    /// <param name="d3D12GraphicsCommandList">The command list submitted to the compute queue.</param>
+    /// <param name="d3D12CommandAllocator">The allocator backing the submitted command list.</param>
+    /// <returns>The task source representing the operation to wait for.</returns>
     private static WaitForFenceValueTaskSource WaitForFenceAsync(
         ulong d3D12FenceValue,
         GraphicsDevice device,
         ID3D12GraphicsCommandList* d3D12GraphicsCommandList,
         ID3D12CommandAllocator* d3D12CommandAllocator)
     {
-        HANDLE eventHandle = Windows.CreateEventW(null, Windows.FALSE, Windows.FALSE, null);
+        WaitForFenceValueTaskSource? taskSource = null;
+        FenceWaitState? state = null;
+        bool referenceHeld = false;
 
-        device.d3D12ComputeFence.Get()->SetEventOnCompletion(d3D12FenceValue, eventHandle).Assert();
-
-        WaitForFenceValueTaskSource waitForFenceValueTaskSource = WaitForFenceValueTaskSource.Rent();
-        CallbackContext* callbackContext = (CallbackContext*)NativeMemory.Alloc((nuint)sizeof(CallbackContext));
-
-        callbackContext->WaitForFenceValueTaskSourceHandle = GCHandle.Alloc(waitForFenceValueTaskSource);
-        callbackContext->GraphicsDeviceHandle = GCHandle.Alloc(device);
-        callbackContext->D3D12GraphicsCommandList = d3D12GraphicsCommandList;
-        callbackContext->D3D12CommandAllocator = d3D12CommandAllocator;
-        callbackContext->EventHandle = eventHandle;
-
-        HANDLE waitHandle;
-
-        device.GetReferenceTracker().DangerousAddRef();
-
-        int result = Windows.RegisterWaitForSingleObject(
-            phNewWaitObject: &waitHandle,
-            hObject: eventHandle,
-            Callback: &WaitForSingleObjectCallbackForWaitForFenceAsync,
-            Context: callbackContext,
-            dwMilliseconds: Windows.INFINITE,
-            dwFlags: 0);
-
-        // The register is successful if the return value is nonzero
-        if (result == 0)
+        try
         {
-            device.GetReferenceTracker().DangerousRelease();
+            taskSource = WaitForFenceValueTaskSource.Rent();
+            device.GetReferenceTracker().DangerousAddRef();
+            referenceHeld = true;
 
-            NativeMemory.Free(callbackContext);
+            AutoResetEvent fenceEvent = taskSource.FenceEvent;
+            state = new FenceWaitState(device, d3D12GraphicsCommandList, d3D12CommandAllocator, taskSource);
 
-            default(Win32Exception).Throw(E.E_FAIL);
+            // Register before arming D3D12, so a registration failure leaves no pending event signal.
+            state.Registration = ThreadPool.UnsafeRegisterWaitForSingleObject(
+                fenceEvent,
+                static (callbackState, _) =>
+                {
+                    FenceWaitState wait = (FenceWaitState)callbackState!;
+
+                    if (wait.Publication.OnSignaled())
+                    {
+                        wait.Complete();
+                    }
+                },
+                state,
+                Timeout.Infinite,
+                executeOnlyOnce: true);
+
+            device.d3D12ComputeFence.Get()->SetEventOnCompletion(d3D12FenceValue, (HANDLE)fenceEvent.SafeWaitHandle.DangerousGetHandle()).Assert();
+        }
+        catch
+        {
+            // The list is already submitted. Wait for the fence before returning its allocator.
+            try
+            {
+                device.d3D12ComputeFence.Get()->SetEventOnCompletion(d3D12FenceValue, default).Assert();
+                device.computeCommandListPool.Return(d3D12GraphicsCommandList, d3D12CommandAllocator);
+            }
+            finally
+            {
+                try
+                {
+                    _ = state?.Registration?.Unregister(null);
+                }
+                finally
+                {
+                    taskSource?.FenceEvent.Dispose();
+
+                    if (referenceHeld)
+                    {
+                        device.GetReferenceTracker().DangerousRelease();
+                    }
+                }
+            }
+
+            throw;
         }
 
-        return waitForFenceValueTaskSource;
-    }
+        // Publish after SetEventOnCompletion returns. The callback may observe a signal
+        // during that call, but must keep the event and device alive until it returns.
+        if (state.Publication.OnArmed())
+        {
+            state.Complete();
+        }
 
-    /// <summary>
-    /// The callback to signal the completion of a compute pipeline.
-    /// </summary>
-    /// <param name="pContext">The input context.</param>
-    /// <param name="timedOut">Whether the wait has timed out.</param>
-    [UnmanagedCallersOnly]
-    private static void WaitForSingleObjectCallbackForWaitForFenceAsync(void* pContext, byte timedOut)
-    {
-        CallbackContext* callbackContext = (CallbackContext*)pContext;
-
-        WaitForFenceValueTaskSource waitForFenceValueTaskSource = Unsafe.As<WaitForFenceValueTaskSource>(callbackContext->WaitForFenceValueTaskSourceHandle.Target)!;
-        GraphicsDevice device = Unsafe.As<GraphicsDevice>(callbackContext->GraphicsDeviceHandle.Target)!;
-        ID3D12GraphicsCommandList* d3D12GraphicsCommandList = callbackContext->D3D12GraphicsCommandList;
-        ID3D12CommandAllocator* d3D12CommandAllocator = callbackContext->D3D12CommandAllocator;
-        HANDLE eventHandle = callbackContext->EventHandle;
-
-        callbackContext->WaitForFenceValueTaskSourceHandle.Free();
-        callbackContext->GraphicsDeviceHandle.Free();
-
-        device.computeCommandListPool.Return(d3D12GraphicsCommandList, d3D12CommandAllocator);
-
-        // Decrement the reference count that was incremented when scheduling the completion callback
-        device.GetReferenceTracker().DangerousRelease();
-
-        _ = Windows.CloseHandle(eventHandle);
-
-        NativeMemory.Free(callbackContext);
-
-        waitForFenceValueTaskSource.Complete();
+        return taskSource;
     }
 
     /// <summary>
     /// A reusable <see cref="IValueTaskSource"/> type.
     /// </summary>
-    private sealed class WaitForFenceValueTaskSource : IValueTaskSource
+    internal sealed class WaitForFenceValueTaskSource : IValueTaskSource
     {
         /// <summary>
         /// The shared <see cref="ConcurrentQueue{T}"/> holding the reusable <see cref="WaitForFenceValueTaskSource"/> instances.
@@ -239,6 +254,11 @@ unsafe partial class GraphicsDevice
         /// The wrapped <see cref="ManualResetValueTaskSourceCore{TResult}"/> instance being used.
         /// </summary>
         private ManualResetValueTaskSourceCore<object?> manualResetValueTaskSource;
+
+        /// <summary>
+        /// The auto-reset event consumed once per successful fence wait.
+        /// </summary>
+        public AutoResetEvent FenceEvent { get; } = new(initialState: false);
 
         /// <summary>
         /// Rents a <see cref="WaitForFenceValueTaskSource"/> instance.
@@ -277,6 +297,12 @@ unsafe partial class GraphicsDevice
             this.manualResetValueTaskSource.SetResult(null);
         }
 
+        public void Fail(Exception error)
+        {
+            this.FenceEvent.Dispose();
+            this.manualResetValueTaskSource.SetException(error);
+        }
+
         /// <inheritdoc/>
         public void GetResult(short token)
         {
@@ -291,6 +317,7 @@ unsafe partial class GraphicsDevice
             else
             {
                 _ = Interlocked.Decrement(ref queuedValueTaskSourceCount);
+                this.FenceEvent.Dispose();
             }
         }
 
